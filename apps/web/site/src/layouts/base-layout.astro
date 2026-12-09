@@ -17,19 +17,28 @@ type Props = {
   locale: Locale;
   page: PageId;
   title?: string;
+  canonicalPath?: string;
+  alternatePaths?: Partial<Record<Locale, string>>;
+  rssPath?: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
   description: string;
 };
 
-const { locale, page, title, description } = Astro.props;
+const { locale, page, title, description, canonicalPath, rssPath, ogType = 'website', noindex } = Astro.props;
+const alternatePaths = Astro.props.alternatePaths ?? {
+  en: getPagePath('en', page),
+  es: getPagePath('es', page),
+};
 const siteTitle = 'VISOMI.DEV';
 const documentTitle = title ? `${title} | ${siteTitle}` : siteTitle;
 const baseUrl = Astro.site ?? Astro.url;
-const canonicalUrl = new URL(getPagePath(locale, page), baseUrl).toString();
-const defaultUrl = new URL(getPagePath('en', page), baseUrl).toString();
+const canonicalUrl = new URL(canonicalPath ?? getPagePath(locale, page), baseUrl).toString();
+const defaultPath = alternatePaths.en;
 const seoImage = getSeoImage(page, locale);
 const socialImageUrl = new URL(seoImage.image, baseUrl).toString();
 const ContentElement = page === 'home' ? 'main' : 'div';
-const prefetchTargets = ['/', '/journey/', '/projects/', '/resume/', '/contact/'];
+const prefetchPages = ['home', 'journey', 'projects', 'resume', 'contact', 'blog'] as const;
 ---
 
 <!doctype html>
@@ -63,7 +72,9 @@ const prefetchTargets = ['/', '/journey/', '/projects/', '/resume/', '/contact/'
 
     <meta name="description" content={description} />
 
-    <meta property="og:type" content="website" />
+    {noindex && <meta name="robots" content="noindex" />}
+
+    <meta property="og:type" content={ogType} />
 
     <meta property="og:site_name" content={siteTitle} />
 
@@ -95,23 +106,21 @@ const prefetchTargets = ['/', '/journey/', '/projects/', '/resume/', '/contact/'
 
     <link rel="canonical" href={canonicalUrl} />
 
-    <link rel="alternate" hreflang="x-default" href={defaultUrl} />
+    {defaultPath && <link rel="alternate" hreflang="x-default" href={new URL(defaultPath, baseUrl).toString()} />}
 
-    {locales.map((itemLocale) => (
-      <link rel="alternate" hreflang={itemLocale} href={new URL(getPagePath(itemLocale, page), baseUrl).toString()} />
-    ))}
+    {locales.map((itemLocale) => {
+      const path = alternatePaths[itemLocale];
+
+      return path && <link rel="alternate" hreflang={itemLocale} href={new URL(path, baseUrl).toString()} />;
+    })}
+
+    {rssPath && <link rel="alternate" type="application/rss+xml" href={new URL(rssPath, baseUrl).toString()} />}
 
     <link rel="icon" type="image/svg+xml" href={faviconUrl} />
 
-    <link rel="prefetch" href={prefetchTargets[0]} />
-
-    <link rel="prefetch" href={prefetchTargets[1]} />
-
-    <link rel="prefetch" href={prefetchTargets[2]} />
-
-    <link rel="prefetch" href={prefetchTargets[3]} />
-
-    <link rel="prefetch" href={prefetchTargets[4]} />
+    {prefetchPages.map((item) => (
+      <link rel="prefetch" href={getPagePath(locale, item)} />
+    ))}
 
     <script>
       import '../observability';
@@ -125,7 +134,12 @@ const prefetchTargets = ['/', '/journey/', '/projects/', '/resume/', '/contact/'
 
     <Background />
 
-    <Navbar locale={locale} currentPage={page} />
+    <Navbar
+      locale={locale}
+      currentPage={page}
+      currentPath={canonicalPath ?? getPagePath(locale, page)}
+      localePaths={alternatePaths}
+    />
 
     <ContentElement class="relative z-10 min-h-screen">
       <slot />

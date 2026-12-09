@@ -121,6 +121,18 @@ try {
               }
 
               privacy.remove();
+
+              // Verify the later additions before comparing the original portfolio shell.
+              for (const section of ['blog', 'stack']) {
+                const path = locale === 'es' ? `/es/${section}/` : `/${section}/`;
+                const sectionLinks = document.querySelectorAll(`nav a[href="${path}"], footer a[href="${path}"]`);
+
+                if (sectionLinks.length !== 3) {
+                  throw new Error(`portfolio_${section}_links_missing`);
+                }
+
+                sectionLinks.forEach((link) => link.remove());
+              }
             }, locale);
           }
 

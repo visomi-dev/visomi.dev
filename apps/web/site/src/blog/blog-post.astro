@@ -1,0 +1,63 @@
+---
+import { createTranslator, type Locale } from '../i18n/translations';
+import BaseLayout from '../layouts/base-layout.astro';
+import { ui } from '../shared/ui';
+
+import BlogStatus from './blog-status.astro';
+import type { readBlogPost } from './blog-queries';
+import { blogDate, blogFeedPath, blogPostPath } from './blog-paths';
+
+type Props = {
+  locale: Locale;
+  result: Awaited<ReturnType<typeof readBlogPost>>;
+};
+
+const { locale, result } = Astro.props;
+const t = createTranslator(locale);
+const canonicalPath = result.status === 200 ? blogPostPath(locale, result.post.slug) : undefined;
+const translation = result.status === 200 ? result.translation : undefined;
+const translationPath = translation ? blogPostPath(translation.locale, translation.slug) : undefined;
+const alternatePaths = {
+  [locale]: canonicalPath,
+  ...(translation && { [translation.locale]: translationPath }),
+};
+---
+
+{result.status === 200 ? (
+  <BaseLayout
+    locale={locale}
+    page="blog"
+    rssPath={blogFeedPath(locale)}
+    title={result.post.title}
+    description={result.post.summary}
+    canonicalPath={canonicalPath}
+    alternatePaths={alternatePaths}
+    ogType="article"
+  >
+    <main class="mx-auto max-w-4xl px-6 pt-32 pb-16 lg:px-12">
+      <article class="space-y-8">
+        <header class="space-y-4 border-b border-neutral-300 pb-8 dark:border-neutral-700">
+          <h1 class:list={[ui.heading, 'text-4xl font-semibold md:text-5xl']}>{result.post.title}</h1>
+
+          <time class="text-muted-light dark:text-muted-dark" datetime={result.post.publishedAt.toISOString()}>
+            {blogDate(locale, result.post.publishedAt)}
+          </time>
+
+          <p class:list={[ui.text, 'text-xl']}>{result.post.summary}</p>
+
+          {translation && (
+            <a class:list={[ui.link, 'underline']} href={translationPath} hreflang={translation.locale}>
+              {t('blogReadTranslation')}
+            </a>
+          )}
+        </header>
+
+        <div class="space-y-4 leading-relaxed [&_a]:underline [&_h2]:mt-8 [&_h2]:text-2xl [&_h3]:text-xl [&_ol]:list-decimal [&_pre]:overflow-auto [&_ul]:list-disc [&_li]:ms-6">
+          <Fragment set:html={result.post.bodyHtml} />
+        </div>
+      </article>
+    </main>
+  </BaseLayout>
+) : (
+  <BlogStatus locale={locale} status={result.status} />
+)}

@@ -286,7 +286,11 @@ describe('gateway composition', () => {
       expect(result).toEqual({ status: 404, body: { error: 'not_found' } });
     }
     expect(handler).not.toHaveBeenCalled();
-    const rendered = await dispatch(app, '/en/');
+    const rendered = await dispatch(app, '/es/blog/');
+
+    expect(handler).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.any(Function), {
+      database: null,
+    });
 
     expect(rendered).toEqual({ status: 200, body: { page: 'synthetic_site' } });
     handler.mockImplementation((_request, _response, next) => next(new Error('synthetic_private_site_error')));

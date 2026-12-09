@@ -11,7 +11,6 @@ const storage = {
 };
 
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
-Object.defineProperty(window, 'localStorage', { configurable: true, value: storage });
 
 class MockIntersectionObserver {
   static lastCallback: IntersectionObserverCallback | null = null;
@@ -52,8 +51,12 @@ Object.defineProperty(globalThis, 'IntersectionObserver', {
   writable: true,
   value: MockIntersectionObserver,
 });
-Object.defineProperty(window, 'IntersectionObserver', {
-  configurable: true,
-  writable: true,
-  value: MockIntersectionObserver,
-});
+
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, 'localStorage', { configurable: true, value: storage });
+  Object.defineProperty(window, 'IntersectionObserver', {
+    configurable: true,
+    writable: true,
+    value: MockIntersectionObserver,
+  });
+}

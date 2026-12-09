@@ -1,0 +1,79 @@
+---
+import { stackContent } from '../content/stack-content';
+import type { Locale } from '../i18n/translations';
+import { ui } from '../shared/ui';
+
+type Props = {
+  locale: Locale;
+};
+
+const { locale } = Astro.props;
+const content = stackContent[locale];
+---
+
+<main class:list={[ui.container, 'mx-auto max-w-5xl px-6 pt-32 pb-16 lg:px-12']}>
+  <header class="mb-12 max-w-3xl space-y-5">
+    <h1 class:list={[ui.heading, 'text-4xl font-semibold tracking-tight sm:text-5xl']}>Visomi Stack</h1>
+
+    <p class:list={[ui.text, 'text-muted-light text-lg leading-relaxed dark:text-muted-dark']}>
+      {content.introduction}
+    </p>
+
+    <ul class="flex flex-wrap gap-x-6 gap-y-3">
+      <li>
+        <a
+          class:list={[ui.link, 'inline-flex min-h-11 items-center underline underline-offset-4']}
+          href="https://stack.visomi.dev"
+        >
+          {content.websiteLabel}
+        </a>
+      </li>
+
+      <li>
+        <a
+          class:list={[ui.link, 'inline-flex min-h-11 items-center underline underline-offset-4']}
+          href="https://github.com/visomi-dev/visomi-stack"
+        >
+          {content.repositoryLabel}
+        </a>
+      </li>
+    </ul>
+  </header>
+
+  {content.sections.map((section) => (
+    <section
+      aria-labelledby={section.id}
+      class="border-border-light dark:border-border-dark grid gap-3 border-t py-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] sm:gap-8"
+    >
+      <h2 class:list={[ui.heading, 'text-xl font-semibold']} id={section.id}>
+        {section.heading}
+      </h2>
+
+      <div class="space-y-3">
+        {section.paragraphs.map((paragraph) => (
+          <p class:list={[ui.text, 'leading-relaxed']}>{paragraph}</p>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  <section
+    aria-labelledby="stack-status"
+    class:list={[
+      ui.card,
+      'border-border-light dark:border-border-dark mt-6 space-y-4 rounded-lg border bg-neutral-100 p-6 sm:p-8 dark:bg-neutral-900',
+    ]}
+  >
+    <h2 class:list={[ui.heading, 'text-xl font-semibold']} id="stack-status">
+      {content.statusHeading}
+    </h2>
+
+    <p class:list={[ui.text, 'font-semibold leading-relaxed']}>{content.releaseBarrier}</p>
+
+    <ul class="list-disc space-y-3 ps-5">
+      {content.limits.map((limit) => (
+        <li class:list={[ui.text, 'leading-relaxed']}>{limit}</li>
+      ))}
+    </ul>
+  </section>
+</main>

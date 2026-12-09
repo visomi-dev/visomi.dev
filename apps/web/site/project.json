@@ -7,6 +7,15 @@
     "default": ["{projectRoot}/**/*", "sharedGlobals", "{workspaceRoot}/assets/brand/*.svg"]
   },
   "targets": {
+    "blog-sync": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --import tsx apps/web/site/tools/blog-sync.mts",
+        "cwd": ".",
+        "env": { "TSX_TSCONFIG_PATH": "tsconfig.base.json" }
+      }
+    },
     "build": {
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/dist/apps/web/site"],
@@ -47,7 +56,8 @@
       "continuous": true,
       "options": {
         "command": "pnpm exec astro build --root apps/web/site && pnpm exec astro preview --root apps/web/site --host 0.0.0.0 --port 4300",
-        "cwd": "."
+        "cwd": ".",
+        "env": { "WEBSITE_PREVIEW": "true" }
       }
     },
     "preview-local": {
@@ -55,7 +65,8 @@
       "continuous": true,
       "options": {
         "command": "pnpm exec astro build --root apps/web/site && pnpm exec astro preview --root apps/web/site --host 0.0.0.0 --port 4300",
-        "cwd": "."
+        "cwd": ".",
+        "env": { "WEBSITE_PREVIEW": "true" }
       }
     },
     "typecheck": {

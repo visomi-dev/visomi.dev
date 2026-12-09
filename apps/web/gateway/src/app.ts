@@ -1,4 +1,3 @@
-import type { Pool } from 'pg';
 import express, {
   Router,
   static as serveStatic,
@@ -18,6 +17,7 @@ import {
   createPrivateMetrics,
   type PrivateMetrics,
 } from '@visomi-stack/web-backend-shared/lib/observability/lib/private-metrics';
+import type { DatabaseResource } from '@visomi-stack/backend-shared/lib/database/database';
 import type { VisitAnalytics } from '@visomi-stack/web-backend-shared/lib/analytics/visits';
 
 import type { ApiModule, EmbeddedAuthentication } from './api-module';
@@ -29,7 +29,7 @@ import { websiteAssets, redirectTrailingSlash } from './website';
 export function createGatewayApp(options: {
   api: ApiModule;
   visits?: VisitAnalytics;
-  pool?: Pool;
+  database?: DatabaseResource;
   socialImages?: RequestHandler;
   site?: SiteModule;
   application?: ApplicationModule;
@@ -139,7 +139,7 @@ export function createGatewayApp(options: {
     '/api',
     options.api.createApp({
       basePath: '/api',
-      pool: options.pool,
+      pool: options.database?.pool,
       authMode: 'inherited',
       errorMode: 'inherited',
       helmetMode: 'inherited',
@@ -187,9 +187,11 @@ export function createGatewayApp(options: {
     next();
   });
 
-  if (options.site) {
-    app.use(websiteAssets(options.site.clientDirectory));
-    app.use(serveStatic(options.site.clientDirectory, { index: false, redirect: false }));
+  const site = options.site;
+
+  if (site) {
+    app.use(websiteAssets(site.clientDirectory));
+    app.use(serveStatic(site.clientDirectory, { index: false, redirect: false }));
     app.use(redirectTrailingSlash);
     app.use((request, response, next) => {
       // Astro's own render fallback can run outside the website middleware.
@@ -199,7 +201,7 @@ export function createGatewayApp(options: {
       request.headers['x-forwarded-for'] = request.ip;
       next();
     });
-    app.use(options.site.handler);
+    app.use((request, response, next) => site.handler(request, response, next, { database: options.database ?? null }));
   }
 
   app.use((request, response, next) => errors(new HttpError(404, 'not_found'), request, response, next));

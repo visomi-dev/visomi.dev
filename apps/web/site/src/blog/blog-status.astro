@@ -1,0 +1,33 @@
+---
+import { createTranslator, getPagePath, type Locale } from '../i18n/translations';
+import { blogFeedPath } from './blog-paths';
+import BaseLayout from '../layouts/base-layout.astro';
+import { ui } from '../shared/ui';
+
+type Props = {
+  locale: Locale;
+  status: 404 | 503;
+};
+
+const { locale, status } = Astro.props;
+const t = createTranslator(locale);
+const title = t(status === 404 ? 'blogNotFound' : 'blogUnavailable');
+---
+
+<BaseLayout
+  locale={locale}
+  page="blog"
+  title={title}
+  description={title}
+  alternatePaths={{}}
+  rssPath={blogFeedPath(locale)}
+  noindex
+>
+  <main class="mx-auto max-w-4xl space-y-6 px-6 pt-32 pb-16 lg:px-12">
+    <h1 class:list={[ui.heading, 'text-4xl font-semibold']}>{title}</h1>
+
+    <a class:list={[ui.link, 'underline']} href={getPagePath(locale, 'blog')}>
+      {t('blogReturn')}
+    </a>
+  </main>
+</BaseLayout>

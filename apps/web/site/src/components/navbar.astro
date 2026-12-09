@@ -10,14 +10,19 @@ import ThemeSwitcher from './theme-switcher.astro';
 type Props = {
   locale: Locale;
   currentPage: PageId;
+  currentPath: string;
+  localePaths?: Partial<Record<Locale, string>>;
 };
 
-const { locale, currentPage } = Astro.props;
+const { locale, currentPage, currentPath, localePaths } = Astro.props;
 const t = createTranslator(locale);
+const activeLocation = currentPath === getPagePath(locale, currentPage) ? 'page' : 'location';
 const navItems = [
   { page: 'home', label: t('navHome') },
   { page: 'journey', label: t('navJourney') },
   { page: 'projects', label: t('navProjects') },
+  { page: 'stack', label: t('navStack') },
+  { page: 'blog', label: t('navBlog') },
   { page: 'contact', label: t('navContact') },
   { page: 'resume', label: t('navResume') },
 ] as const;
@@ -39,7 +44,7 @@ const navItems = [
       <img src={logotypeUrl} width="700.769" height="190" alt="" class="hidden h-9 w-auto md:block dark:invert" />
     </a>
 
-    <div class="hidden items-center gap-8 font-mono tracking-widest text-gray-500 md:flex dark:text-gray-400">
+    <div class="hidden items-center gap-3 font-mono tracking-wide xl:gap-8 xl:tracking-widest text-gray-500 lg:flex dark:text-gray-400">
       {navItems.map((item) => (
         <a
           href={getPagePath(locale, item.page)}
@@ -47,7 +52,7 @@ const navItems = [
             ui.link,
             `transition-colors hover:text-black dark:hover:text-white ${currentPage === item.page ? 'text-black dark:text-white' : ''}`,
           ]}
-          aria-current={currentPage === item.page ? 'page' : undefined}
+          aria-current={currentPage === item.page ? activeLocation : undefined}
         >
           {item.label}
         </a>
@@ -61,7 +66,7 @@ const navItems = [
             {index > 0 && <span class="mx-1">/</span>}
 
             <a
-              href={getPagePath(itemLocale, currentPage)}
+              href={localePaths?.[itemLocale] ?? getPagePath(itemLocale, currentPage)}
               class:list={[
                 ui.link,
                 itemLocale === locale
@@ -84,7 +89,7 @@ const navItems = [
         id="mobile-menu-btn"
         class:list={[
           ui.button,
-          'p-2 text-neutral-500 transition-colors hover:text-black md:hidden dark:text-neutral-400 dark:hover:text-white',
+          'p-2 text-neutral-500 transition-colors hover:text-black lg:hidden dark:text-neutral-400 dark:hover:text-white',
         ]}
         aria-label={t('navMenu')}
         aria-expanded="false"
@@ -99,7 +104,7 @@ const navItems = [
 
   <div
     id="mobile-menu"
-    class="hidden border-t border-neutral-200 bg-white md:hidden dark:border-neutral-800 dark:bg-black"
+    class="hidden max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-neutral-200 bg-white lg:hidden dark:border-neutral-800 dark:bg-black"
   >
     <div class="flex flex-col space-y-4 px-6 py-6 font-mono tracking-widest">
       {navItems.map((item) => (
@@ -109,7 +114,7 @@ const navItems = [
             ui.link,
             `py-2 text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white ${currentPage === item.page ? 'font-bold text-black dark:text-white' : ''}`,
           ]}
-          aria-current={currentPage === item.page ? 'page' : undefined}
+          aria-current={currentPage === item.page ? activeLocation : undefined}
         >
           {item.label}
         </a>

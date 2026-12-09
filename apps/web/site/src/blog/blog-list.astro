@@ -1,0 +1,87 @@
+---
+import { createTranslator, type Locale } from '../i18n/translations';
+import BaseLayout from '../layouts/base-layout.astro';
+import { ui } from '../shared/ui';
+
+import BlogStatus from './blog-status.astro';
+import type { readBlogPage } from './blog-queries';
+import { blogDate, blogFeedPath, blogPagePath, blogPostPath } from './blog-paths';
+
+type Props = {
+  locale: Locale;
+  result: Awaited<ReturnType<typeof readBlogPage>>;
+};
+
+const { locale, result } = Astro.props;
+const t = createTranslator(locale);
+const page = result.status === 200 ? result.page : 1;
+const heading = t('blogTitle');
+const pageLabel = `${t('blogPage')} ${page}`;
+const canonicalPath = blogPagePath(locale, page);
+---
+
+{result.status === 200 ? (
+  <BaseLayout
+    locale={locale}
+    page="blog"
+    rssPath={blogFeedPath(locale)}
+    title={page === 1 ? heading : `${heading} – ${pageLabel}`}
+    description={t('blogDescription')}
+    canonicalPath={canonicalPath}
+    alternatePaths={page === 1 ? undefined : { [locale]: canonicalPath }}
+  >
+    <main class="mx-auto max-w-4xl px-6 pt-32 pb-16 lg:px-12">
+      <header class="mb-10 space-y-4">
+        <h1 class:list={[ui.heading, 'text-4xl font-semibold md:text-5xl']}>{heading}</h1>
+
+        <p class:list={[ui.text, 'text-muted-light dark:text-muted-dark']}>{t('blogDescription')}</p>
+      </header>
+
+      {result.posts.length > 0 ? (
+        <ul class="space-y-4">
+          {result.posts.map((post) => (
+            <li>
+              <article
+                class:list={[ui.card, 'space-y-2 rounded-lg border border-neutral-300 p-5 dark:border-neutral-700']}
+              >
+                <h2 class:list={[ui.heading, 'text-xl font-semibold']}>
+                  <a class:list={[ui.link, 'underline underline-offset-4']} href={blogPostPath(locale, post.slug)}>
+                    {post.title}
+                  </a>
+                </h2>
+
+                <time class="text-muted-light text-sm dark:text-muted-dark" datetime={post.publishedAt.toISOString()}>
+                  {blogDate(locale, post.publishedAt)}
+                </time>
+
+                <p class={ui.text}>{post.summary}</p>
+              </article>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class={ui.text}>{t('blogEmpty')}</p>
+      )}
+
+      {(page > 1 || result.hasNext) && (
+        <nav aria-label={t('blogPagination')} class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+          {page > 1 && (
+            <a class:list={[ui.link, 'underline']} href={blogPagePath(locale, page - 1)} rel="prev">
+              {t('blogPrevious')}
+            </a>
+          )}
+
+          <span aria-current="page">{pageLabel}</span>
+
+          {result.hasNext && (
+            <a class:list={[ui.link, 'underline']} href={blogPagePath(locale, page + 1)} rel="next">
+              {t('blogNext')}
+            </a>
+          )}
+        </nav>
+      )}
+    </main>
+  </BaseLayout>
+) : (
+  <BlogStatus locale={locale} status={result.status} />
+)}

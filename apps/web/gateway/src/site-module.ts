@@ -1,10 +1,19 @@
 import { fileURLToPath } from 'node:url';
 
-import type { RequestHandler } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 
-export type SiteModule = { handler: RequestHandler; clientDirectory: string };
+import type { DatabaseResource } from '@visomi-stack/backend-shared/lib/database/database';
 
-export function resolveSiteHandler(namespace: unknown): RequestHandler {
+type SiteHandler = (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+  locals: { database: DatabaseResource | null },
+) => unknown;
+
+export type SiteModule = { handler: SiteHandler; clientDirectory: string };
+
+export function resolveSiteHandler(namespace: unknown): SiteHandler {
   if (
     !namespace ||
     typeof namespace !== 'object' ||
@@ -14,7 +23,7 @@ export function resolveSiteHandler(namespace: unknown): RequestHandler {
     throw new Error('site_module_invalid');
   }
 
-  return namespace.handler as RequestHandler;
+  return namespace.handler as SiteHandler;
 }
 
 export async function loadSite(entry: URL): Promise<SiteModule> {

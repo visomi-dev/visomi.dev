@@ -16,25 +16,26 @@ import { createDatabase } from '@visomi-stack/backend-shared/lib/database/databa
 
 import { browserHttps } from './browser-https';
 import { browserCollector } from './browser-collector';
+import { seedBlog } from './blog-fixture';
 
 // Test-only executable. Owns an isolated Compose project; never reads ambient DATABASE_URL or .env.
 let phase = 'configuration';
 
 async function main(): Promise<void> {
   await runFixture(async ({ signal, onCleanup, stop }) => {
-    const port = Number(process.env['VISOMI_E2E_PORT'] ?? 8183);
+    const port = Number(process.env['E2E_PORT'] ?? 8183);
 
     if (!Number.isInteger(port) || port < 1024 || port > 65535) {
       throw new Error('fixture_port_invalid');
     }
 
-    const runtime = process.env['VISOMI_E2E_RUNTIME'] ?? 'web-gateway';
+    const runtime = process.env['E2E_RUNTIME'] ?? 'web-gateway';
 
     if (!['web-gateway', 'web-api'].includes(runtime)) {
       throw new Error('fixture_runtime_invalid');
     }
 
-    const tls = process.env['VISOMI_E2E_HTTPS'] === 'true';
+    const tls = process.env['E2E_HTTPS'] === 'true';
     const runtimePort = tls ? port + 100 : port;
     const origin = tls ? `https://visomi.dev:${port}` : `http://127.0.0.1:${port}`;
     const directory = resolve('tmp', `browser-fixture-${port}`);
@@ -110,7 +111,7 @@ async function main(): Promise<void> {
       proxy = created;
     }
 
-    if (process.env['VISOMI_E2E_PRIVATE_COLLECTOR'] === 'true') {
+    if (process.env['E2E_PRIVATE_COLLECTOR'] === 'true') {
       phase = 'collector';
       const createdCollector = await browserCollector(signal);
 
@@ -121,6 +122,10 @@ async function main(): Promise<void> {
 
     signal.throwIfAborted();
     phase = 'seed';
+
+    if (process.env['E2E_BLOG_FIXTURES'] === 'true') {
+      await seedBlog(database.db);
+    }
 
     await new Promise<void>((done) => smtp.listen(0, '127.0.0.1', done));
 
