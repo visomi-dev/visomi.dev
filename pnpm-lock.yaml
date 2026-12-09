@@ -206,7 +206,7 @@ overrides:
 patchedDependencies:
   '@angular/build@22.2.4': b2b4d52a7f1ed2eb5e5b69d75d039d9aee3c5496e050dd659c7eed07412bed88
   '@angular/ssr@22.2.5': db5b3e75b0499beb5d98dc6b1b60cb85abef4575aaa36ced39fabd0def60be04
-  '@astrojs/node@11.1.12': 14af8522f39c2cb05c4e08b7f829de1855f13ebf54ffd64f3c9e0730f1676c14
+  '@astrojs/node@11.1.12': a9a8958638fb9e5ab52547f5e24367e8814ae0808474ef8992091c0b362a857f
   astro@7.4.7: ef1db4a81a901b33f15fc820c8a0990e2b65150694a78cb534fb8a2ccccf698f
 
 importers:
@@ -239,7 +239,7 @@ importers:
         version: 22.2.5(patch_hash=db5b3e75b0499beb5d98dc6b1b60cb85abef4575aaa36ced39fabd0def60be04)(@angular/common@22.2.3(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))(@angular/platform-server@22.2.3(@angular/common@22.2.3(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@22.2.3)(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))(@angular/platform-browser@22.2.3(@angular/common@22.2.3(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2)))(rxjs@7.8.2))(@angular/router@22.2.3(@angular/common@22.2.3(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))(@angular/platform-browser@22.2.3(@angular/common@22.2.3(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2)))(rxjs@7.8.2))
       '@astrojs/node':
         specifier: 11.1.12
-        version: 11.1.12(patch_hash=14af8522f39c2cb05c4e08b7f829de1855f13ebf54ffd64f3c9e0730f1676c14)(astro@7.4.7(patch_hash=ef1db4a81a901b33f15fc820c8a0990e2b65150694a78cb534fb8a2ccccf698f)(@types/node@22.20.5)(esbuild@0.28.2)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(sass-embedded@1.104.1)(sass@1.104.1)(tsx@4.23.15)(yaml@2.9.1))(supports-color@7.2.0)
+        version: 11.1.12(patch_hash=a9a8958638fb9e5ab52547f5e24367e8814ae0808474ef8992091c0b362a857f)(astro@7.4.7(patch_hash=ef1db4a81a901b33f15fc820c8a0990e2b65150694a78cb534fb8a2ccccf698f)(@types/node@22.20.5)(esbuild@0.28.2)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(sass-embedded@1.104.1)(sass@1.104.1)(tsx@4.23.15)(yaml@2.9.1))(supports-color@7.2.0)
       '@catppuccin/palette':
         specifier: ^1.8.0
         version: 1.8.0
@@ -10744,7 +10744,7 @@ snapshots:
       github-slugger: 2.0.0
       satteri: 0.11.7
 
-  '@astrojs/node@11.1.12(patch_hash=14af8522f39c2cb05c4e08b7f829de1855f13ebf54ffd64f3c9e0730f1676c14)(astro@7.4.7(patch_hash=ef1db4a81a901b33f15fc820c8a0990e2b65150694a78cb534fb8a2ccccf698f)(@types/node@22.20.5)(esbuild@0.28.2)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(sass-embedded@1.104.1)(sass@1.104.1)(tsx@4.23.15)(yaml@2.9.1))(supports-color@7.2.0)':
+  '@astrojs/node@11.1.12(patch_hash=a9a8958638fb9e5ab52547f5e24367e8814ae0808474ef8992091c0b362a857f)(astro@7.4.7(patch_hash=ef1db4a81a901b33f15fc820c8a0990e2b65150694a78cb534fb8a2ccccf698f)(@types/node@22.20.5)(esbuild@0.28.2)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(sass-embedded@1.104.1)(sass@1.104.1)(tsx@4.23.15)(yaml@2.9.1))(supports-color@7.2.0)':
     dependencies:
       '@astrojs/internal-helpers': 0.13.2
       astro: 7.4.7(patch_hash=ef1db4a81a901b33f15fc820c8a0990e2b65150694a78cb534fb8a2ccccf698f)(@types/node@22.20.5)(esbuild@0.28.2)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(sass-embedded@1.104.1)(sass@1.104.1)(tsx@4.23.15)(yaml@2.9.1)

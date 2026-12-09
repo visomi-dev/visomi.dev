@@ -1,9 +1,21 @@
 diff --git a/dist/middleware.js b/dist/middleware.js
 --- a/dist/middleware.js
 +++ b/dist/middleware.js
-@@ -27,8 +27,8 @@
+@@ -14,7 +14,7 @@
+ 	// stringified body includes req, res, next, locals directly
+ 	return async (...args) => {
+ 		// assume normal invocation at first
+-		const [req, res, next, locals] = args;
++		const [req, res, next, locals, additionalAllowedDomains] = args;
+ 		// short circuit if it is an error invocation
+ 		if (req instanceof Error) {
+ 			const error = req;
+@@ -25,10 +25,10 @@
+ 			}
+ 		}
  		try {
- 			await handler(req, res, next, locals);
+-			await handler(req, res, next, locals);
++			await handler(req, res, next, locals, additionalAllowedDomains);
  		} catch (err) {
 -			logger.error(`Could not render ${req.url}`);
 -			console.error(err);
@@ -20,17 +32,12 @@ diff --git a/dist/serve-app.js b/dist/serve-app.js
  import { createReadStream } from "node:fs";
  import path from "node:path";
  import { Readable } from "node:stream";
-@@ -41,20 +40,13 @@
+@@ -41,20 +40,8 @@
  */
  export function createAppHandler(app, options) {
  	const logger = app.adapterLogger;
 -	const requestContext = new AsyncLocalStorage();
-+	const allowedDomains = [...(app.getAllowedDomains?.() ?? [])];
-+	// Preserve the gateway's explicitly configured origin for direct loopback requests.
-+	const gatewayOrigin = options.mode === "middleware" ? URL.parse(process.env.AUTH_ORIGIN ?? "") : null;
-+	if (gatewayOrigin?.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(gatewayOrigin.hostname)) {
-+		allowedDomains.push({ hostname: gatewayOrigin.hostname, protocol: "http", port: gatewayOrigin.port });
-+	}
++	const allowedDomains = app.getAllowedDomains?.() ?? [];
  	const abortedRequestErrors = new WeakSet();
 -	process.on("unhandledRejection", (reason) => {
 -		const requestUrl = requestContext.getStore();
@@ -47,14 +54,16 @@ diff --git a/dist/serve-app.js b/dist/serve-app.js
  	const client = resolveClientDir(options);
  	// Read prerendered error pages directly from disk instead of fetching over HTTP.
  	// This avoids SSRF risks and is more efficient.
-@@ -74,23 +66,20 @@
+@@ -73,24 +60,21 @@
+ 	};
  	// Use the configured body size limit. A value of 0 or Infinity disables the limit.
  	const effectiveBodySizeLimit = options.bodySizeLimit === 0 || options.bodySizeLimit === Number.POSITIVE_INFINITY ? undefined : options.bodySizeLimit;
- 	return async (req, res, next, locals) => {
+-	return async (req, res, next, locals) => {
 -		// Tag the exact error object emitted when this request's socket dies so
 -		// the unhandledRejection listener can tell client disconnects apart from
 -		// genuine errors that happen to carry the same code (e.g. ECONNRESET
 -		// from an outbound fetch in user code).
++	return async (req, res, next, locals, additionalAllowedDomains) => {
 +		// Distinguish client disconnects from errors raised by application code.
  		req.once("error", (error) => {
  			if (error.code === "ECONNRESET") abortedRequestErrors.add(error);
@@ -63,7 +72,7 @@ diff --git a/dist/serve-app.js b/dist/serve-app.js
  		try {
  			request = createRequestFromNodeRequest(req, {
 -				allowedDomains: app.getAllowedDomains?.() ?? [],
-+				allowedDomains,
++				allowedDomains: additionalAllowedDomains ? [...allowedDomains, ...additionalAllowedDomains] : allowedDomains,
  				bodySizeLimit: effectiveBodySizeLimit,
  				port: options.port
  			});
@@ -75,7 +84,7 @@ diff --git a/dist/serve-app.js b/dist/serve-app.js
  			res.statusCode = 500;
  			res.end("Internal Server Error");
  			return;
-@@ -104,39 +93,32 @@
+@@ -104,39 +88,32 @@
  				routeData = app.match(request);
  			}
  			if (routeData) {
@@ -140,3 +149,22 @@ diff --git a/dist/server.js b/dist/server.js
  const headersMap = options.staticHeaders ? readHeadersJson(app.manifest.outDir) : undefined;
  export { options };
  export const handler = options.mode === "middleware" ? createMiddleware(app, options) : createStandaloneHandler(app, options, headersMap);
+diff --git a/dist/types.d.ts b/dist/types.d.ts
+--- a/dist/types.d.ts
++++ b/dist/types.d.ts
+@@ -1,4 +1,5 @@
+ import type { IncomingMessage, ServerResponse } from 'node:http';
++import type { RemotePattern } from 'astro';
+ export interface UserOptions {
+     /**
+      * Specifies the mode that the adapter builds to.
+@@ -41,7 +42,8 @@
+     req: IncomingMessage,
+     res: ServerResponse,
+     next?: (err?: unknown) => void,
+-    locals?: object
++    locals?: object,
++    additionalAllowedDomains?: RemotePattern[]
+ ];
+ export type NodeAppHeadersJson = {
+     pathname: string;

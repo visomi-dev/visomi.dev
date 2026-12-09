@@ -3,6 +3,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { boundary, start } from '../tests/support/main';
 
 describe('gateway executable ownership', () => {
+  it.each(['http://127.0.0.1:3456', 'https://visomi.dev'])(
+    'passes the configured site origin %s explicitly',
+    async (origin) => {
+      vi.stubEnv('AUTH_ORIGIN', origin);
+
+      await start();
+
+      expect(boundary.loadSite).toHaveBeenCalledWith(expect.any(URL), new URL(origin));
+    },
+  );
+
   it.each([undefined, 'https://synthetic.example.test'])('owns visit intake for %s', async (origin) => {
     vi.stubEnv('AUTH_ORIGIN', origin);
 

@@ -5,8 +5,11 @@ when imported and logs raw request URLs and exceptions from its error handlers.
 The adapter patch removes that listener, delegates middleware errors to Express,
 and resolves the configured logger before accepting requests. Without an Express
 callback, the standalone fallback emits a fixed error code.
-Middleware also accepts the gateway's configured loopback HTTP origin for
-local requests, preserving contact form origin checks after the adapter upgrade.
+The gateway passes an additional allowed domain as a fifth middleware argument
+when configured with a loopback HTTP origin. This preserves contact form origin
+checks on runtime-selected fixture ports. The adapter reads the public HTTPS
+allowlist from Astro's build-time `security.allowedDomains` configuration and
+uses that same configuration for standalone requests.
 
 The Astro patch replaces raw URL/exception output when response cancellation
 fails with a fixed diagnostic. Request conversion, streaming, abort cleanup and
