@@ -101,6 +101,7 @@ export type SiteContent = {
     features: HomeFeature[];
   };
   projects: {
+    metaDescription: string;
     pageLabel: string;
     titleLine1: string;
     titleLine2: string;

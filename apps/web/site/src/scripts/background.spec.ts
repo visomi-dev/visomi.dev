@@ -189,12 +189,17 @@ describe('initBackground', () => {
     document.dispatchEvent(new Event('astro:before-swap'));
     document.body.innerHTML = markup;
 
-    await initBackground();
+    const current = initBackground();
 
     release();
 
-    await previous;
+    await Promise.all([previous, current]);
 
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      expect.stringMatching(/background\.vert$/),
+      expect.stringMatching(/background\.frag$/),
+    ]);
     expect(outgoing.querySelector('canvas')).toBeNull();
     expect(document.querySelectorAll('#dark-bg canvas')).toHaveLength(1);
     destroyBackground();
@@ -363,22 +368,5 @@ describe('initBackground', () => {
       [{ isIntersecting: true } as IntersectionObserverEntry],
       {} as IntersectionObserver,
     );
-  });
-
-  it('registers DOMContentLoaded listener when document is still loading', async () => {
-    const originalReadyState = document.readyState;
-
-    Object.defineProperty(document, 'readyState', { configurable: true, value: 'loading' });
-
-    const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
-
-    vi.resetModules();
-
-    await import('./background');
-
-    expect(addEventListenerSpy).toHaveBeenCalledWith('DOMContentLoaded', expect.any(Function), expect.anything());
-
-    addEventListenerSpy.mockRestore();
-    Object.defineProperty(document, 'readyState', { configurable: true, value: originalReadyState });
   });
 });

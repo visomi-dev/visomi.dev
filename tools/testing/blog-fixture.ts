@@ -11,7 +11,10 @@ export async function seedBlog(database: Database): Promise<void> {
         locale,
         slug: locale === 'en' ? `synthetic-post-${index}` : `articulo-sintetico-${index}`,
         title: locale === 'en' ? `Synthetic post ${index} & examples` : `Artículo sintético ${index}`,
-        summary: 'Synthetic summary.',
+        summary:
+          locale === 'en'
+            ? 'A synthetic article used to verify how the portfolio displays published posts, article summaries, translated content, and feed metadata.'
+            : 'Artículo sintético para verificar cómo el portafolio muestra las publicaciones, sus resúmenes, el contenido traducido y los metadatos del canal RSS.',
         bodyHtml,
         translationKey: `synthetic-${index}`,
         status: 'published',
@@ -36,6 +39,7 @@ export async function seedBlog(database: Database): Promise<void> {
 
   posts.push({
     ...posts[10],
+    title: 'Synthetic English-only post',
     slug: 'synthetic-english-only',
     translationKey: 'synthetic-english-only',
     publishedAt: new Date('2023-12-31T00:00:00Z'),

@@ -78,7 +78,9 @@ test('returns 404 for unpublished articles and invalid or out-of-range pages', a
 
 test('serves valid localized RSS and a sitemap containing only public URLs', async ({ request, page }) => {
   for (const { url, selector, expected } of [
+    { url: '/blog/rss.xml', selector: 'channel > title', expected: ['visomi.dev | Blog'] },
     { url: '/blog/rss.xml', selector: 'item > title', expected: ['Synthetic post 11 & examples'] },
+    { url: '/es/blog/rss.xml', selector: 'channel > title', expected: ['visomi.dev | Blog de ingeniería'] },
     { url: '/es/blog/rss.xml', selector: 'item > title', expected: ['Artículo sintético 11'] },
     {
       url: '/sitemap.xml',
@@ -123,6 +125,53 @@ test('serves valid localized RSS and a sitemap containing only public URLs', asy
 
   expect(robots.status()).toBe(200);
   expect(robotsText).toMatch(/^Sitemap: https?:\/\/.+\/sitemap\.xml$/m);
+});
+
+test('gives every sitemap URL a unique branded title and a 120–160 character description', async ({
+  request,
+  page,
+}) => {
+  const sitemap = await request.get('/sitemap.xml');
+
+  expect(sitemap.ok()).toBe(true);
+
+  const xml = await sitemap.text();
+  const paths = await page.evaluate((xml) => {
+    const document = new DOMParser().parseFromString(xml, 'application/xml');
+
+    return [...document.querySelectorAll('url > loc')].map((loc) => new URL(loc.textContent!).pathname);
+  }, xml);
+
+  expect(paths).toEqual(expect.arrayContaining(['/', '/es/', '/resume/', '/es/resume/']));
+
+  const titles = new Set<string>();
+
+  for (const path of paths) {
+    await test.step(path, async () => {
+      const response = await request.get(path, { maxRedirects: 0 });
+
+      expect(response.status()).toBe(200);
+
+      const html = await response.text();
+      const metadata = await page.evaluate((html) => {
+        const document = new DOMParser().parseFromString(html, 'text/html');
+
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '',
+          ogTitle: document.querySelector('meta[property="og:title"]')?.getAttribute('content'),
+        };
+      }, html);
+      const descriptionLength = [...metadata.description.trim()].length;
+
+      expect(metadata.title).toMatch(/^visomi\.dev \| \S/);
+      expect(metadata.ogTitle).toBe(metadata.title);
+      expect(titles.has(metadata.title), `Duplicate title: ${metadata.title}`).toBe(false);
+      expect(descriptionLength).toBeGreaterThanOrEqual(120);
+      expect(descriptionLength).toBeLessThanOrEqual(160);
+      titles.add(metadata.title);
+    });
+  }
 });
 
 for (const path of ['/blog/', '/blog/synthetic-post-11/']) {

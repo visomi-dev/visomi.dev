@@ -16,7 +16,7 @@ import { ClientRouter } from 'astro:transitions';
 type Props = {
   locale: Locale;
   page: PageId;
-  title?: string;
+  title: string;
   canonicalPath?: string;
   alternatePaths?: Partial<Record<Locale, string>>;
   rssPath?: string;
@@ -30,8 +30,8 @@ const alternatePaths = Astro.props.alternatePaths ?? {
   en: getPagePath('en', page),
   es: getPagePath('es', page),
 };
-const siteTitle = 'VISOMI.DEV';
-const documentTitle = title ? `${title} | ${siteTitle}` : siteTitle;
+const siteTitle = 'visomi.dev';
+const documentTitle = `${siteTitle} | ${title}`;
 const baseUrl = Astro.site ?? Astro.url;
 const canonicalUrl = new URL(canonicalPath ?? getPagePath(locale, page), baseUrl).toString();
 const defaultPath = alternatePaths.en;

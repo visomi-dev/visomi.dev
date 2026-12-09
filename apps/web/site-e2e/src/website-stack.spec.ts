@@ -10,16 +10,17 @@ for (const { locale, path, title, description, barrier } of [
   {
     locale: 'en',
     path: '/stack/',
-    title: 'Visomi Stack architecture | VISOMI.DEV',
-    description: 'The Visomi Stack gateway, authentication, persistence policies, and current Vault release limits.',
+    title: 'visomi.dev | Visomi Stack architecture',
+    description:
+      'Explore the Visomi Stack gateway, authentication, and persistence by domain, including how the Vault example handles encrypted data and its current limits.',
     barrier: /independent cryptographic review is pending.+release barrier/i,
   },
   {
     locale: 'es',
     path: '/es/stack/',
-    title: 'Arquitectura de Visomi Stack | VISOMI.DEV',
+    title: 'visomi.dev | Arquitectura de Visomi Stack',
     description:
-      'El gateway de Visomi Stack, su autenticación, las políticas de persistencia y los límites actuales para publicar Vault.',
+      'Explora la arquitectura de Visomi Stack, su gateway, la autenticación y la persistencia por dominio, con los límites actuales del ejemplo de Vault.',
     barrier: /revisión criptográfica independiente sigue pendiente.+requisito para publicar/i,
   },
 ]) {

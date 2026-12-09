@@ -25,8 +25,7 @@ export function securityHeaders(
         upgradeInsecureRequests: production ? [] : null,
       },
     },
-    // HTTPS policy must not pin local HTTP development or unrelated subdomains.
-    strictTransportSecurity: production ? { maxAge: 31536000, includeSubDomains: false } : false,
+    strictTransportSecurity: production ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false,
     ...(options.google ? { crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' as const } } : {}),
   });
 

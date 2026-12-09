@@ -16,7 +16,7 @@ export const stackContent: Record<Locale, StackContent> = {
   en: {
     pageTitle: 'Visomi Stack architecture',
     metaDescription:
-      'The Visomi Stack gateway, authentication, persistence policies, and current Vault release limits.',
+      'Explore the Visomi Stack gateway, authentication, and persistence by domain, including how the Vault example handles encrypted data and its current limits.',
     introduction:
       'Visomi Stack is a reusable application foundation built with Nx and TypeScript. It uses Screaming Architecture and Domain-Driven Design to organize code by business domain and capability, with shared libraries for common infrastructure.',
     websiteLabel: 'Visit stack.visomi.dev',
@@ -75,7 +75,7 @@ export const stackContent: Record<Locale, StackContent> = {
   es: {
     pageTitle: 'Arquitectura de Visomi Stack',
     metaDescription:
-      'El gateway de Visomi Stack, su autenticación, las políticas de persistencia y los límites actuales para publicar Vault.',
+      'Explora la arquitectura de Visomi Stack, su gateway, la autenticación y la persistencia por dominio, con los límites actuales del ejemplo de Vault.',
     introduction:
       'Visomi Stack es una base reutilizable para aplicaciones hecha con Nx y TypeScript. Sigue Screaming Architecture y el diseño orientado al dominio (DDD): el código se organiza por dominio y capacidad, y la infraestructura común vive en bibliotecas compartidas.',
     websiteLabel: 'Visitar stack.visomi.dev',

@@ -40,8 +40,8 @@ bodies are not added to telemetry.
 
 `securityHeaders()` constructs Helmet 8.3.0 middleware at composition time. It
 uses Helmet's defaults with `style-src 'self'`, no legacy Google/inline-script
-exceptions, and production-only HTTPS upgrading/HSTS. HSTS covers the current
-host for one year without `includeSubDomains`. Production defaults come from
+exceptions, and production-only HTTPS upgrading/HSTS. HSTS covers the host and
+its subdomains for one year and sends the `preload` directive. Production defaults come from
 `NODE_ENV`; an owner may explicitly call `securityHeaders({production: boolean})`.
 This policy covers the current API/gateway surface; frontend SSR requirements
 must be reviewed when those mounts exist. See [Helmet's reference](https://helmet.js.org/).

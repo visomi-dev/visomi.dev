@@ -9,6 +9,8 @@ import BaseLayout from '../../../layouts/base-layout.astro';
 
 const locale = 'es';
 const t = createTranslator(locale);
+const metaDescription =
+  'Contacta a Michael Villalba para colaboraciones de ingeniería, asesoría técnica y proyectos de infraestructura. Suele responder en menos de 24 horas.';
 const result = Astro.getActionResult(actions.contact);
 
 const errors: Partial<Record<'email' | 'message' | 'name' | 'type', string>> = {};
@@ -34,6 +36,6 @@ if (result && !result.error) {
 }
 ---
 
-<BaseLayout locale={locale} page="contact" title={t('contactPageTitle')} description={t('contactHeroDescription')}>
+<BaseLayout locale={locale} page="contact" title={t('contactPageTitle')} description={metaDescription}>
   <ContactPage locale={locale} errors={errors} formValues={formValues} status={status} />
 </BaseLayout>

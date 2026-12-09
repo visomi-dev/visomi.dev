@@ -9,6 +9,6 @@ const locale = 'en';
 const { resume } = getSiteContent(locale);
 ---
 
-<BaseLayout locale={locale} page="resume" title={resume.pageLabel} description={resume.metaDescription}>
+<BaseLayout locale={locale} page="resume" title="Resume" description={resume.metaDescription}>
   <ResumePage locale={locale} />
 </BaseLayout>

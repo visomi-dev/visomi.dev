@@ -57,10 +57,10 @@ describe('shared Helmet policy', () => {
     expect(values.get('content-security-policy')).not.toContain('upgrade-insecure-requests');
   });
 
-  it('enables production HTTPS policy for the current host', () => {
+  it('enables production HSTS preload for the host and its subdomains', () => {
     const { values } = headers(true);
 
-    expect(values.get('strict-transport-security')).toBe('max-age=31536000');
+    expect(values.get('strict-transport-security')).toBe('max-age=31536000; includeSubDomains; preload');
     expect(values.get('content-security-policy')).toContain('upgrade-insecure-requests');
   });
 

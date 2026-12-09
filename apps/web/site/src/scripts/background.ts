@@ -22,8 +22,7 @@ let state: BackgroundState | null = null;
 let frameId: number | null = null;
 let isRunning = false;
 const cleanups: Cleanup[] = [];
-let vertexShaderText: string | null = null;
-let fragmentShaderText: string | null = null;
+let shadersPromise: Promise<[string, string] | null> | undefined;
 
 const stopLoop = () => {
   isRunning = false;
@@ -93,26 +92,16 @@ const teardown = () => {
   }
 };
 
-const loadShaders = async (signal: AbortSignal): Promise<[string, string] | null> => {
-  if (vertexShaderText !== null && fragmentShaderText !== null) {
-    return [vertexShaderText, fragmentShaderText];
-  }
-
+const loadShaders = async (): Promise<[string, string] | null> => {
   try {
-    const [vertex, fragment] = await Promise.all([
-      fetch(vertexShaderUrl, { signal }).then((response) => response.text()),
-      fetch(fragmentShaderUrl, { signal }).then((response) => response.text()),
+    const shaders = await Promise.all([
+      fetch(vertexShaderUrl).then((response) => response.text()),
+      fetch(fragmentShaderUrl).then((response) => response.text()),
     ]);
 
-    signal.throwIfAborted();
-    vertexShaderText = vertex;
-    fragmentShaderText = fragment;
-
-    return [vertex, fragment];
+    return shaders;
   } catch (error) {
-    if (!signal.aborted) {
-      console.error('Failed to load background shaders:', error);
-    }
+    console.error('Failed to load background shaders:', error);
 
     return null;
   }
@@ -188,7 +177,8 @@ export const initBackground = async () => {
 
   cleanups.push(() => controller.abort());
 
-  const shaders = await loadShaders(controller.signal);
+  // The document owns the downloads. Each page owns only its renderer.
+  const shaders = await (shadersPromise ??= loadShaders());
 
   if (controller.signal.aborted || !shaders) {
     return;
@@ -296,19 +286,12 @@ export const destroyBackground = () => teardown();
 
 export const __resetBackgroundForTesting = () => {
   teardown();
-  vertexShaderText = null;
-  fragmentShaderText = null;
+  shadersPromise = undefined;
 };
 
 const start = () => {
   void initBackground();
 };
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', start, { once: true });
-} else {
-  start();
-}
 
 document.addEventListener('astro:before-swap', teardown);
 document.addEventListener('astro:page-load', start);

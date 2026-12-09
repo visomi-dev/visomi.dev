@@ -140,17 +140,17 @@ export const projects: Record<Locale, Project[]> = {
       category: 'FINTECH',
       icon: 'pi-send',
       summary:
-        'MVP de una plataforma fintech para que personas y empresas en Latinoamerica paguen a proveedores internacionales en USD mediante conversion local a USDC y desembolsos con Bridge.',
+        'MVP de una plataforma fintech para que personas y empresas en Latinoamérica paguen a proveedores internacionales en USD mediante conversión local a USDC y desembolsos con Bridge.',
       technologies: ['React Router v7', 'Supabase', 'Prisma', 'Docker', 'Edge Functions'],
       highlights: [
         { label: 'Enfoque', value: 'Onboarding KYC / KYB' },
-        { label: 'Alcance', value: 'Arquitectura MVP + panel de revision' },
+        { label: 'Alcance', value: 'Arquitectura MVP + panel de revisión' },
       ],
       screenshots: createScreenshots(projectScreenshotAssets.guira, [
         'Pantalla de bienvenida de Guira',
         'Flujo de registro de Guira',
         'Paso de documentos KYC de Guira',
-        'Lista de revision KYC de Guira',
+        'Lista de revisión KYC de Guira',
       ]),
     },
     {
@@ -161,7 +161,7 @@ export const projects: Record<Locale, Project[]> = {
       category: 'PLATFORM',
       icon: 'pi-video',
       summary:
-        'Refactor de un producto social generado automaticamente hacia una plataforma lista para produccion, con flujos de datos controlados, procesamiento asincrono y una experiencia compartida entre web y mobile.',
+        'Refactor de un producto social generado automáticamente hacia una plataforma lista para producción, con flujos de datos controlados, procesamiento asíncrono y una experiencia compartida entre web y mobile.',
       technologies: ['React', 'Node.js', 'PostgreSQL', 'Zustand', 'Capacitor', 'BullMQ'],
       highlights: [
         { label: 'Mejora', value: 'Procesamiento de capturas con IA' },
@@ -170,29 +170,29 @@ export const projects: Record<Locale, Project[]> = {
       screenshots: createScreenshots(projectScreenshotAssets.linne, [
         'Pantalla principal de Linne',
         'Feed de tickets de Linne',
-        'Creacion de historias con video en Linne',
+        'Creación de historias con video en Linne',
         'Historial de perfil en Linne',
       ]),
     },
     {
       slug: 'mesada',
-      title: 'App de Remesas entre Estados Unidos y Mexico',
+      title: 'App de Remesas entre Estados Unidos y México',
       role: 'Full Stack Software Engineer',
       year: '2022',
       category: 'FINTECH',
       icon: 'pi-wallet',
       summary:
-        'Migracion, mantenimiento y despliegue de una plataforma de remesas que mejoro rendimiento y estabilidad en web y app hibrida, conservando operativos los flujos de KYC y transferencias.',
+        'Migración, mantenimiento y despliegue de una plataforma de remesas que mejoró rendimiento y estabilidad en web y app híbrida, conservando operativos los flujos de KYC y transferencias.',
       technologies: ['React', 'React Native', 'Django REST', 'Celery', 'Postgres', 'EC2'],
       highlights: [
         { label: 'Entrega', value: 'App Store + Play Store' },
-        { label: 'Resultado', value: 'Upgrade y estabilizacion' },
+        { label: 'Resultado', value: 'Upgrade y estabilización' },
       ],
       screenshots: createScreenshots(projectScreenshotAssets.mesada, [
-        'Sitio publico de Mesada',
-        'Flujo de envio de dinero en Mesada',
+        'Sitio público de Mesada',
+        'Flujo de envío de dinero en Mesada',
         'Historial de transacciones de Mesada',
-        'Resumen de transaccion de Mesada',
+        'Resumen de transacción de Mesada',
       ]),
     },
     {
@@ -203,47 +203,47 @@ export const projects: Record<Locale, Project[]> = {
       category: 'PLATFORM',
       icon: 'pi-desktop',
       summary:
-        'MVP de una plataforma para call center orientada a agentes y supervisores, incluyendo definicion de arquitectura, seleccion de stack, diseno de interfaz, implementacion inicial y transferencia tecnica.',
+        'MVP de una plataforma para call center orientada a agentes y supervisores, incluyendo definición de arquitectura, selección de stack, diseño de interfaz, implementación inicial y transferencia técnica.',
       technologies: ['Angular', 'Express', 'Prisma', 'MySQL', 'AWS Cognito', 'Figma'],
       highlights: [
-        { label: 'Enfoque', value: 'Operacion de agentes y supervisores' },
-        { label: 'Handoff', value: 'Documentacion y capacitacion' },
+        { label: 'Enfoque', value: 'Operación de agentes y supervisores' },
+        { label: 'Handoff', value: 'Documentación y capacitación' },
       ],
       screenshots: createScreenshots(projectScreenshotAssets['data-go'], [
         'Dashboard de Data Go',
         'Dashboard operativo de Data Go',
-        'Workspace telefonico de Data Go',
+        'Workspace telefónico de Data Go',
         'Pantalla de acceso de Data Go',
       ]),
     },
     {
       slug: 'circular-e',
-      title: 'Circular-E Plataforma de Recoleccion de Reciclaje',
-      role: 'Product Engineer y socio tecnico',
+      title: 'Circular-E Plataforma de Recolección de Reciclaje',
+      role: 'Product Engineer y socio técnico',
       year: '2023',
       category: 'PLATFORM',
       icon: 'pi-refresh',
       summary:
-        'Construido junto con un colaborador cercano, Circular-E combinaba una experiencia publica de reciclaje con flujos de cuenta, agenda y cashback para solicitar la recoleccion de materiales reciclables a domicilio y dar seguimiento al impacto del usuario.',
+        'Construido junto con un colaborador cercano, Circular-E combinaba una experiencia pública de reciclaje con flujos de cuenta, agenda y cashback para solicitar la recolección de materiales reciclables a domicilio y dar seguimiento al impacto del usuario.',
       technologies: ['Angular SSR', 'NestJS', 'Prisma', 'Tailwind CSS', 'AWS', 'Redis'],
       highlights: [
-        { label: 'Flujo', value: 'Agenda de recoleccion + cashback' },
-        { label: 'Superficie', value: 'Sitio publico + dashboard de usuario' },
+        { label: 'Flujo', value: 'Agenda de recolección + cashback' },
+        { label: 'Superficie', value: 'Sitio público + dashboard de usuario' },
       ],
       screenshots: createScreenshots(projectScreenshotAssets['circular-e'], [
-        'Flujo mobile de agenda de recoleccion en Circular-E',
-        'Pantalla de seleccion de materiales reciclables en Circular-E',
+        'Flujo mobile de agenda de recolección en Circular-E',
+        'Pantalla de selección de materiales reciclables en Circular-E',
       ]),
     },
     {
       slug: 'people-search',
-      title: 'Sistema de Busqueda de Personas',
+      title: 'Sistema de Búsqueda de Personas',
       role: 'Arquitecto de software e ingeniero full-stack',
       year: '2024',
       category: 'INTERNAL',
       icon: 'pi-lock',
       summary:
-        'Plataforma interna de busqueda de personas respaldada por SQL Server, un SPA en React y una API en C# .NET, entregada con despliegue automatizado en Azure y mostrada solo a alto nivel por NDA.',
+        'Plataforma interna de búsqueda de personas respaldada por SQL Server, un SPA en React y una API en C# .NET, entregada con despliegue automatizado en Azure y mostrada solo a alto nivel por NDA.',
       technologies: ['React', 'ShadCN UI', 'C# .NET Core', 'SQL Server', 'Azure Web App', 'Azure Pipelines'],
       highlights: [
         { label: 'Visibilidad', value: 'Producto interno' },

@@ -1,9 +1,10 @@
 {
   "blogTitle": "Blog",
+  "blogPageTitle": "Blog",
   "stackTitle": "Stack",
   "navStack": "// STACK",
   "navBlog": "// BLOG",
-  "blogDescription": "Notes on software engineering and the projects behind VISOMI.DEV.",
+  "blogDescription": "Notes from visomi.dev on software engineering, with articles on architecture, development workflows, and lessons from building software projects.",
   "blogEmpty": "No posts have been published yet.",
   "blogPagination": "Blog pagination",
   "blogPrevious": "Previous page",

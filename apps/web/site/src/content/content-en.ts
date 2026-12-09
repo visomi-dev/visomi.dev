@@ -80,6 +80,8 @@ export const enContent: SiteContent = {
     ],
   },
   projects: {
+    metaDescription:
+      'Explore Michael Villalba’s fintech products, web platforms, and internal tools, with case studies and previews of work that can be shared publicly.',
     pageLabel: `// 2017 - ${year} // PROJECTS`,
     titleLine1: 'Selected',
     titleLine2: 'Project Systems.',
