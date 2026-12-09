@@ -10,15 +10,15 @@ Contact submissions use PostgreSQL; social images use the existing BullMQ/Redis 
 
 ## Projects and routes
 
-| Project        | Responsibility                                                                                    | Routes                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `web-gateway`  | Owns HTTP, shared authentication, PostgreSQL, telemetry and worker lifecycle                      | Single entrypoint                                                               |
-| `web-site`     | Original Astro portfolio and contact form                                                         | `/`, `/journey/`, `/projects/`, `/resume/`, `/contact/`, and `/es/` equivalents |
-| `web-app`      | Private Angular shell, owner sign-in and protected list/detail                                    | `/app/{en,es}/admin/auth/sign-in`, `/app/{en,es}/admin/...`                     |
-| `web-api`      | Import-safe Express composition, health/readiness, contact API and minimal private authentication | `/api` when embedded                                                            |
-| `web-realtime` | Stack transport infrastructure; no product/business routes                                        | Owned by gateway when authentication is configured                              |
-| `web-edge`     | Optional, undeployed Cloudflare path guard; local build/tests only                                | Prepared route configuration                                                    |
-| `worker`       | Social-image validation, Chromium rendering and artifact promotion                                | Protected `/api/internal/social-images`                                         |
+| Project        | Responsibility                                                                                    | Routes                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `web-gateway`  | Owns HTTP, shared authentication, PostgreSQL, telemetry and worker lifecycle                      | Single entrypoint                                                                                                                                                                                       |
+| `web-site`     | Astro portfolio, bilingual blog and contact form                                                  | `/`, `/journey/`, `/projects/`, `/resume/`, `/contact/`, `/privacy/`, `/blog/`, `/blog/page/<n>/`, `/blog/<slug>/`, and `/blog/rss.xml` with `/es/` equivalents. Also `/sitemap.xml` and `/robots.txt`. |
+| `web-app`      | Private Angular shell, owner sign-in and protected list/detail                                    | `/app/{en,es}/admin/auth/sign-in`, `/app/{en,es}/admin/...`                                                                                                                                             |
+| `web-api`      | Import-safe Express composition, health/readiness, contact API and minimal private authentication | `/api` when embedded                                                                                                                                                                                    |
+| `web-realtime` | Stack transport infrastructure; no product/business routes                                        | Owned by gateway when authentication is configured                                                                                                                                                      |
+| `web-edge`     | Optional, undeployed Cloudflare path guard; local build/tests only                                | Prepared route configuration                                                                                                                                                                            |
+| `worker`       | Social-image validation, Chromium rendering and artifact promotion                                | Protected `/api/internal/social-images`                                                                                                                                                                 |
 
 `apps/ng-website` is retained as an archived reference and excluded from active Nx projects.
 The old composition server and unsafe shared-environment Jest E2E harnesses have been replaced.
@@ -48,6 +48,33 @@ synthetic identities; they never reuse ambient database credentials or an alread
 Production runtime startup is `node dist/apps/web/gateway/main.js`, normally on port 8080.
 For public-site inspection without configured dependencies, explicitly set `DISABLE_WORKER=true`;
 contact readiness remains unavailable until the PostgreSQL schema is present.
+
+## Blog
+
+Each directory under `content/blog/` has a `metadata.json` file with the translation key and localized slug,
+title, summary, status, and ISO publication date. Use `null` for an undated draft. Put the article markup in
+`en.html` and `es.html`. The sync validates metadata and HTML before writing, then inserts or updates rows by
+locale and slug. Keep the locale and slug stable for each translation. To withdraw a post, set its status to
+`draft` and sync again. The sync leaves database rows missing from the source files in place. Published posts
+appear once their publication time has passed. Each RSS feed includes up to 50 recent posts.
+
+To try this with disposable PostgreSQL, choose an unused loopback port and a project name unique to your checkout.
+The values below are synthetic.
+
+```sh
+BLOG_POSTGRES_PORT=55432
+BLOG_DATABASE_URL="postgresql://blog_fixture:synthetic-blog-password@127.0.0.1:${BLOG_POSTGRES_PORT}/blog_fixture"
+COMPOSE_PROJECT_NAME=visomi-blog-dev POSTGRES_PORT="$BLOG_POSTGRES_PORT" HOST_BINDING=127.0.0.1: \
+  POSTGRES_DB=blog_fixture POSTGRES_USER=blog_fixture POSTGRES_PASSWORD=synthetic-blog-password \
+  SESSION_SECRET=synthetic-compose-interpolation-only podman compose --env-file /dev/null up -d --wait postgres
+DATABASE_URL="$BLOG_DATABASE_URL" pnpm nx run backend-shared:db-migrate
+DATABASE_URL="$BLOG_DATABASE_URL" pnpm nx run web-site:blog-sync
+DATABASE_URL="$BLOG_DATABASE_URL" pnpm nx run web-site:serve
+```
+
+Run `blog-sync` explicitly after editing posts. The gateway passes its PostgreSQL resource to Astro, and Astro dev
+and preview open a pool on the first blog request. Use `pnpm nx run web-site:preview` for the standalone preview
+build. Blog pages return HTTP 503 when the database is unavailable.
 
 ## Private owner access
 

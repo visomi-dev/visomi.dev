@@ -31,9 +31,8 @@ are development-only loaders, not production initialization.
 
 PostgreSQL helpers create a dedicated Compose project and volume using the base
 Compose PostgreSQL image, never use developer `DATABASE_URL`, and apply the shared
-database migrations. No native PostgreSQL binaries are used. Docker Compose v2
-or Podman with `podman-compose` must be available; `VISOMI_TEST_COMPOSE` can select
-`docker` or `podman-compose` explicitly. An empty explicit env file and controlled
+database migrations. Local fixtures default to `podman compose`. Set `TEST_COMPOSE_CLI=docker` in hosted
+CI or `TEST_COMPOSE_CLI=podman-compose` to select that provider through Podman. An empty explicit env file and controlled
 settings isolate tests from development configuration. The ownership manifest
 records the provider and project so cleanup removes only that run's containers
 and volumes, including after wrapper failure. E2E startup also builds the chosen
@@ -41,9 +40,9 @@ application, awaits database initialization, and starts its compiled main in Com
 An explicit Nx dependency on `backend-shared` tracks migration changes. Unit tests
 stub process/database boundaries for ownership and failure cases; API and gateway
 integration/E2E suites exercise real container PostgreSQL and HTTP.
-Podman runs with `--in-pod=false` because these Compose services already own their
-network. The fixture queries the published loopback ports directly on the named
-PostgreSQL and Redis containers. Teardown filters containers by the exact generated project label, then lists owned
+With the explicit `podman-compose` provider, these services use their own Compose
+network and the fixture queries the published loopback ports on the named PostgreSQL
+and Redis containers. For that provider, teardown filters containers by the exact generated project label, then lists owned
 volumes and networks and removes their explicit names. It never uses prune: even a
 filtered Podman prune scans unrelated containers and races their cleanup. It does not
 change the developer's engine settings.

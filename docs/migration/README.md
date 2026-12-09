@@ -74,7 +74,7 @@ Configuration is listed by name only: `HOST`, `PORT`, `SITE_URL`, `DATABASE_URL`
 Legacy migration input is an explicit offline export; the application no longer requires
 `ASTRO_DB_REMOTE_URL` or `ASTRO_DB_APP_TOKEN`.
 
-The `VISOMI_E2E_*` and `VISOMI_TEST_*` families configure synthetic test fixtures.
+The `E2E_*` and `TEST_*` families configure synthetic test fixtures.
 `__VISOMI_CSP_NONCE__` is the Angular HTML placeholder for the per-response CSP nonce.
 
 ## Necessary exceptions to the source stack

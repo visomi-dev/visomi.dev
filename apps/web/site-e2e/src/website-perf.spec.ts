@@ -1,7 +1,7 @@
 import type * as PlaywrightTypes from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
-const publicPaths = ['/', '/journey/', '/projects/', '/resume/', '/contact/'] as const;
+const publicPaths = ['/', '/journey/', '/projects/', '/resume/', '/contact/', '/blog/'] as const;
 
 const observeConsoleErrors = (page: PlaywrightTypes.Page) => {
   const errors: string[] = [];

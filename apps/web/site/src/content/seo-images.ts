@@ -9,7 +9,7 @@ const IMAGE_VERSION = '2026-04-10';
 
 const appendVersion = (path: string) => `${path}?v=${IMAGE_VERSION.replace(/\//g, '.')}`;
 
-const seoImagesByPage: Record<Exclude<PageId, 'privacy'>, Record<Locale, SeoImage>> = {
+const seoImagesByPage: Record<Exclude<PageId, 'privacy' | 'blog' | 'stack'>, Record<Locale, SeoImage>> = {
   contact: {
     en: {
       alt: 'Contact page preview for VISOMI.DEV',
@@ -62,6 +62,7 @@ const seoImagesByPage: Record<Exclude<PageId, 'privacy'>, Record<Locale, SeoImag
   },
 };
 
-const getSeoImage = (page: PageId, locale: Locale) => seoImagesByPage[page === 'privacy' ? 'home' : page][locale];
+const getSeoImage = (page: PageId, locale: Locale) =>
+  seoImagesByPage[page === 'privacy' || page === 'blog' || page === 'stack' ? 'home' : page][locale];
 
 export { getSeoImage };

@@ -3,7 +3,9 @@ import { nxE2EPreset } from '@nx/playwright/preset';
 import { workspaceRoot } from '@nx/devkit';
 
 // For CI, you may want to set BASE_URL to the deployed application.
-const baseURL = process.env['BASE_URL'] ?? 'http://127.0.0.1:8183';
+const port = process.env['E2E_PORT'] ?? '8183';
+const localOrigin = `http://127.0.0.1:${port}`;
+const baseURL = process.env['BASE_URL'] ?? localOrigin;
 
 /**
  * Read environment variables from file.
@@ -30,8 +32,8 @@ export default defineConfig({
   /* Run your local dev server before starting the tests */
   webServer: {
     command: 'exec node --import tsx tools/testing/browser-server.ts',
-    url: 'http://127.0.0.1:8183/api/ready',
-    env: { VISOMI_E2E_PORT: '8183', TSX_TSCONFIG_PATH: 'tsconfig.base.json' },
+    url: `${localOrigin}/api/ready`,
+    env: { E2E_PORT: port, E2E_BLOG_FIXTURES: 'true', TSX_TSCONFIG_PATH: 'tsconfig.base.json' },
     reuseExistingServer: false,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 60000 },
     timeout: 120000,

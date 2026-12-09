@@ -41,11 +41,18 @@ it('applies the production migration command to an empty isolated database and c
       const tables = await pool.query("SELECT tablename FROM pg_tables WHERE schemaname = 'public'");
 
       expect(tables.rows.map((row) => row.tablename)).toEqual(
-        expect.arrayContaining(['auth_users', 'auth_sessions', 'auth_credentials', 'auth_flows', 'site_visit_days']),
+        expect.arrayContaining([
+          'auth_users',
+          'auth_sessions',
+          'auth_credentials',
+          'auth_flows',
+          'site_visit_days',
+          'blog_posts',
+        ]),
       );
       const history = await pool.query('SELECT * FROM drizzle.__drizzle_migrations');
 
-      expect(history.rows).toHaveLength(6);
+      expect(history.rows).toHaveLength(7);
     }
   } finally {
     await pool.end();

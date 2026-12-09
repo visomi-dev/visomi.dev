@@ -8,10 +8,10 @@ const fixture = (port: number, collector = true) => ({
   command: 'exec node --import tsx tools/testing/browser-server.ts',
   url: `https://127.0.0.1:${port}/api/ready`,
   env: {
-    VISOMI_E2E_PORT: String(port),
-    VISOMI_E2E_HTTPS: 'true',
+    E2E_PORT: String(port),
+    E2E_HTTPS: 'true',
     TSX_TSCONFIG_PATH: 'tsconfig.base.json',
-    VISOMI_E2E_PRIVATE_COLLECTOR: String(collector),
+    E2E_PRIVATE_COLLECTOR: String(collector),
   },
   ignoreHTTPSErrors: true,
   reuseExistingServer: false,

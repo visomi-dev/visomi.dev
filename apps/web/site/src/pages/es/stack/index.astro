@@ -1,0 +1,14 @@
+---
+export const prerender = true;
+
+import StackPage from '../../../components/stack-page.astro';
+import { stackContent } from '../../../content/stack-content';
+import BaseLayout from '../../../layouts/base-layout.astro';
+
+const locale = 'es';
+const { pageTitle, metaDescription } = stackContent[locale];
+---
+
+<BaseLayout locale={locale} page="stack" title={pageTitle} description={metaDescription}>
+  <StackPage locale={locale} />
+</BaseLayout>

@@ -14,7 +14,7 @@ export default defineConfig({
     reuseExistingServer: false,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 60000 },
     cwd: workspaceRoot,
-    env: { VISOMI_E2E_PORT: '8186', VISOMI_E2E_RUNTIME: 'web-gateway', TSX_TSCONFIG_PATH: 'tsconfig.base.json' },
+    env: { E2E_PORT: '8186', E2E_RUNTIME: 'web-gateway', TSX_TSCONFIG_PATH: 'tsconfig.base.json' },
   },
   projects: [{ name: 'web-gateway' }],
 });

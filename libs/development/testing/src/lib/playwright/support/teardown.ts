@@ -6,7 +6,7 @@ import { stopTestPostgres } from '../../postgres';
 import type { TestCompose } from '../../compose';
 
 async function stopApplication() {
-  const directory = process.env.VISOMI_E2E_TELEMETRY_DIR;
+  const directory = process.env.E2E_TELEMETRY_DIR;
 
   if (!directory) {
     return;
@@ -52,7 +52,7 @@ async function stopApplication() {
 }
 
 async function stopDatabase() {
-  const directory = process.env.VISOMI_E2E_TELEMETRY_DIR;
+  const directory = process.env.E2E_TELEMETRY_DIR;
 
   if (!directory) {
     return;

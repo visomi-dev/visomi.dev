@@ -18,12 +18,26 @@ const t = createTranslator(locale);
 >
   <div class="text-muted-light dark:text-muted-dark text-sm">{t('homeFooterCopyright')}</div>
 
-  <div class="flex space-x-6">
+  <div class="flex flex-wrap justify-center gap-x-6 gap-y-3">
     <a
       class:list={[ui.link, 'text-muted-light self-center text-sm underline dark:text-muted-dark']}
       href={getPagePath(locale, 'privacy')}
     >
       {browserPrivacyCopy[locale].privacy}
+    </a>
+
+    <a
+      class:list={[ui.link, 'text-muted-light self-center text-sm underline dark:text-muted-dark']}
+      href={getPagePath(locale, 'blog')}
+    >
+      {t('blogTitle')}
+    </a>
+
+    <a
+      class:list={[ui.link, 'text-muted-light self-center text-sm underline dark:text-muted-dark']}
+      href={getPagePath(locale, 'stack')}
+    >
+      {t('stackTitle')}
     </a>
 
     {/* Exempt only the public email link, including its mailto target. */}

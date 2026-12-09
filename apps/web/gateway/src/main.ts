@@ -253,7 +253,7 @@ async function bootstrap() {
     visits,
     socialImages: socialImages?.router,
     api,
-    pool: database?.pool,
+    database,
     site,
     application: angular,
     auth,

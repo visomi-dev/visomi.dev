@@ -5,6 +5,7 @@ import node from '@astrojs/node';
 import tailwindcss from '@tailwindcss/vite';
 
 const base = process.env.BASE_URL ?? '/';
+const standalonePreview = process.env.WEBSITE_PREVIEW === 'true';
 const output = process.env.WEBSITE_OUTPUT_MODE === 'static' ? 'static' : 'server';
 const site = process.env.SITE_URL ?? 'https://visomi.dev';
 const publicUrl = new URL(site);
@@ -18,11 +19,12 @@ export default defineConfig({
         }
       : undefined,
   adapter: node({
-    mode: 'middleware',
+    mode: standalonePreview ? 'standalone' : 'middleware',
   }),
   base,
   output,
-  outDir: '../../../dist/apps/web/site',
+  // Preview owns its own output so it can serve assets without replacing the gateway middleware build.
+  outDir: standalonePreview ? '../../../dist/apps/web/site-preview' : '../../../dist/apps/web/site',
   publicDir: './public',
   srcDir: './src',
   site,

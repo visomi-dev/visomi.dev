@@ -18,7 +18,7 @@ container engine available to your unprivileged user. The test helper detects
 Docker Compose first, then `podman-compose`. To choose explicitly:
 
 ```sh
-export VISOMI_TEST_COMPOSE=podman-compose
+export TEST_COMPOSE_CLI=podman-compose
 pnpm nx e2e web-api --ui
 # Or:
 pnpm nx e2e web-gateway --ui

@@ -5,7 +5,6 @@ export const defaultLocale = 'en';
 export const locales = ['en', 'es'] as const;
 
 export type Locale = (typeof locales)[number];
-export type PageId = 'home' | 'journey' | 'projects' | 'resume' | 'contact' | 'privacy';
 
 const translations = {
   en,
@@ -14,14 +13,19 @@ const translations = {
 
 export type TranslationKey = keyof typeof translations.en;
 
-const pageSegments: Record<PageId, string> = {
+const pageSegments = {
   home: '',
   journey: 'journey',
   projects: 'projects',
   resume: 'resume',
   contact: 'contact',
   privacy: 'privacy',
-};
+  blog: 'blog',
+  stack: 'stack',
+} as const;
+
+export type PageId = keyof typeof pageSegments;
+export const pageIds = Object.keys(pageSegments) as PageId[];
 const basePath = import.meta.env.BASE_URL;
 
 export const createTranslator = (locale: Locale) => {
