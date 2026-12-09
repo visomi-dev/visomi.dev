@@ -32,10 +32,10 @@ const navItems = [
   class="fixed top-0 left-0 z-50 w-full border-b border-neutral-200 bg-white/80 dark:border-neutral-800 dark:bg-black/80"
   data-print-hidden
 >
-  <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 lg:px-12">
+  <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 lg:gap-4 lg:px-4 xl:px-12">
     <a
       href={getPagePath(locale, 'home')}
-      class:list={[ui.link, 'flex items-center gap-3']}
+      class:list={[ui.link, 'flex shrink-0 items-center gap-3']}
       aria-label={`Visomi — ${t('navHome')}`}
       data-brand-home
     >
@@ -44,22 +44,30 @@ const navItems = [
       <img src={logotypeUrl} width="700.769" height="190" alt="" class="hidden h-9 w-auto md:block dark:invert" />
     </a>
 
-    <div class="hidden items-center gap-3 font-mono tracking-wide xl:gap-8 xl:tracking-widest text-gray-500 lg:flex dark:text-gray-400">
-      {navItems.map((item) => (
-        <a
-          href={getPagePath(locale, item.page)}
-          class:list={[
-            ui.link,
-            `transition-colors hover:text-black dark:hover:text-white ${currentPage === item.page ? 'text-black dark:text-white' : ''}`,
-          ]}
-          aria-current={currentPage === item.page ? activeLocation : undefined}
-        >
-          {item.label}
-        </a>
+    <div
+      id="desktop-menu"
+      class="hidden min-w-0 items-center font-mono text-[0.8125rem]/5 tracking-wide text-gray-500 lg:flex min-[68rem]:text-sm xl:text-base xl:tracking-wider dark:text-gray-400"
+    >
+      {/* The spaces between links can shrink to fit the available width. */}
+      {navItems.map((item, index) => (
+        <>
+          {index > 0 && <span aria-hidden="true" class="w-3 min-w-2 xl:w-8" />}
+
+          <a
+            href={getPagePath(locale, item.page)}
+            class:list={[
+              ui.link,
+              `shrink-0 whitespace-nowrap transition-colors hover:text-black dark:hover:text-white ${currentPage === item.page ? 'text-black dark:text-white' : ''}`,
+            ]}
+            aria-current={currentPage === item.page ? activeLocation : undefined}
+          >
+            {item.label}
+          </a>
+        </>
       ))}
     </div>
 
-    <div class="flex items-center gap-4">
+    <div class="flex shrink-0 items-center gap-4 lg:gap-3 xl:gap-4">
       <div class="flex items-center font-mono text-xs tracking-widest text-neutral-500 dark:text-neutral-400">
         {locales.map((itemLocale, index) => (
           <>

@@ -131,8 +131,22 @@ try {
                   throw new Error(`portfolio_${section}_links_missing`);
                 }
 
-                sectionLinks.forEach((link) => link.remove());
+                sectionLinks.forEach((link) => {
+                  const spacer = link.previousElementSibling;
+
+                  if (spacer?.matches('#desktop-menu > span[aria-hidden="true"]')) {
+                    spacer.remove();
+                  }
+
+                  link.remove();
+                });
               }
+
+              // The archived five-link navbar used wider tracking than the current seven-link navbar.
+              const desktopMenu = document.querySelector('#desktop-menu');
+
+              desktopMenu?.classList.remove('tracking-wide', 'xl:tracking-wider');
+              desktopMenu?.classList.add('tracking-widest');
             }, locale);
           }
 
