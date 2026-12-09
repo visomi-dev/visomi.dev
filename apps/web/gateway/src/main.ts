@@ -160,7 +160,7 @@ async function bootstrap() {
     : new URL('../app/server/server.mjs', import.meta.url);
   const [api, site, angular] = await Promise.all([
     loadApi(entry),
-    loadSite(siteEntry),
+    loadSite(siteEntry, publicUrl),
     loadApplication(applicationEntry),
   ]);
 

@@ -86,10 +86,14 @@ describe('initBackground', () => {
   beforeEach(() => {
     __resetBackgroundForTesting();
     graphics.fail = false;
-    document.documentElement.style.setProperty('--ui-theme-duration-ms', '400');
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      {} as ReturnType<HTMLCanvasElement['getContext']>,
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('shader')),
     );
+    document.documentElement.style.setProperty('--ui-theme-duration-ms', '400');
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      getExtension: () => null,
+    } as unknown as ReturnType<HTMLCanvasElement['getContext']>);
   });
   afterEach(() => {
     __resetBackgroundForTesting();
@@ -100,18 +104,17 @@ describe('initBackground', () => {
   it('keeps the static background usable when WebGL is unavailable', async () => {
     document.body.innerHTML = '<div id="light-bg"></div><div id="dark-bg"></div>';
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
-    globalThis.fetch = vi.fn().mockResolvedValue({ text: vi.fn().mockResolvedValue('shader') }) as typeof fetch;
 
     await expect(initBackground()).resolves.toBeUndefined();
 
     expect(document.querySelector('canvas')).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
   });
   it('cancels stale theme cleanup and honors reduced motion even without WebGL', async () => {
     vi.useFakeTimers();
     document.body.innerHTML = '<div id="light-bg"></div><div id="dark-bg"></div>';
     document.documentElement.classList.remove('dark');
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
-    globalThis.fetch = vi.fn().mockResolvedValue({ text: vi.fn().mockResolvedValue('shader') });
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
 
     await initBackground();
@@ -143,7 +146,6 @@ describe('initBackground', () => {
   it('renders a static shader for reduced motion and responds to preference changes', async () => {
     document.body.innerHTML = '<div id="light-bg"></div><div id="dark-bg"></div>';
     document.documentElement.classList.add('dark');
-    globalThis.fetch = vi.fn().mockResolvedValue({ text: vi.fn().mockResolvedValue('shader') });
     const motion = Object.assign(new EventTarget(), { matches: true });
 
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue(motion));
@@ -165,7 +167,6 @@ describe('initBackground', () => {
   it('releases the background when renderer initialization fails after acquiring a context', async () => {
     document.body.innerHTML = '<div id="light-bg"></div><div id="dark-bg"></div>';
     graphics.fail = true;
-    globalThis.fetch = vi.fn().mockResolvedValue({ text: vi.fn().mockResolvedValue('shader') }) as typeof fetch;
 
     await expect(initBackground()).resolves.toBeUndefined();
 
@@ -174,7 +175,7 @@ describe('initBackground', () => {
 
   it('discards a shader load that finishes after the next page has mounted', async () => {
     const markup = '<div id="light-bg"></div><div id="dark-bg"></div>';
-    const response = { text: async () => 'shader' };
+    const response = { ok: true, text: async () => 'shader' };
     let release: () => void = () => undefined;
     const delayed = new Promise((resolve) => {
       release = () => resolve(response);
@@ -211,7 +212,6 @@ describe('initBackground', () => {
     document.body.innerHTML = '<div id="light-bg"></div><div id="dark-bg"></div>';
     document.documentElement.classList.add('dark');
     vi.stubGlobal('devicePixelRatio', 0);
-    globalThis.fetch = vi.fn().mockResolvedValue({ text: vi.fn().mockResolvedValue('shader') }) as typeof fetch;
     let frame: FrameRequestCallback = () => undefined;
 
     window.requestAnimationFrame = vi.fn((callback) => {
@@ -246,7 +246,6 @@ describe('initBackground', () => {
     `;
 
     document.documentElement.classList.remove('dark');
-    globalThis.fetch = vi.fn().mockResolvedValue({ text: vi.fn().mockResolvedValue('shader') }) as typeof fetch;
     window.requestAnimationFrame = vi.fn().mockImplementation(() => 1);
 
     await initBackground();
@@ -273,28 +272,36 @@ describe('initBackground', () => {
     document.body.innerHTML = '';
 
     await expect(initBackground()).resolves.toBeUndefined();
+
+    expect(HTMLCanvasElement.prototype.getContext).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('handles shader loading failures without throwing', async () => {
-    const { __resetBackgroundForTesting } = await import('./background');
-
-    __resetBackgroundForTesting();
-
-    document.body.innerHTML = `
-      <div id="light-bg"></div>
-      <div id="dark-bg"></div>
-    `;
-
+  it.each(['network', 'http'])('retries shaders on the next initialization after a %s failure', async (failure) => {
+    document.body.innerHTML = '<div id="light-bg"></div><div id="dark-bg"></div>';
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const fetchShader = vi.mocked(fetch);
 
-    globalThis.fetch = vi.fn().mockRejectedValue(new Error('network')) as typeof fetch;
-    window.requestAnimationFrame = vi.fn().mockImplementation(() => 1);
+    if (failure === 'network') {
+      fetchShader.mockRejectedValueOnce(new Error('network'));
+    } else {
+      fetchShader.mockResolvedValueOnce(new Response('unavailable', { status: 503 }));
+    }
 
     await initBackground();
 
-    expect(consoleError).toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledOnce();
+    expect(fetchShader).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('#dark-bg canvas')).toBeNull();
 
-    consoleError.mockRestore();
+    await initBackground();
+
+    expect(fetchShader).toHaveBeenCalledTimes(4);
+    expect(document.querySelector('#dark-bg canvas')).not.toBeNull();
+
+    await initBackground();
+
+    expect(fetchShader).toHaveBeenCalledTimes(4);
   });
 
   it('initializes the IntersectionObserver and visibilitychange listener', async () => {
@@ -304,7 +311,6 @@ describe('initBackground', () => {
     `;
 
     document.documentElement.classList.remove('dark');
-    globalThis.fetch = vi.fn().mockResolvedValue({ text: vi.fn().mockResolvedValue('shader') }) as typeof fetch;
     window.requestAnimationFrame = vi.fn().mockImplementation(() => 1);
 
     const observeSpy = vi.spyOn(globalThis.IntersectionObserver.prototype, 'observe');
@@ -321,7 +327,6 @@ describe('initBackground', () => {
     `;
 
     document.documentElement.classList.add('dark');
-    globalThis.fetch = vi.fn().mockResolvedValue({ text: vi.fn().mockResolvedValue('shader') }) as typeof fetch;
     window.requestAnimationFrame = vi.fn().mockImplementation(() => 1);
 
     await initBackground();
@@ -338,7 +343,6 @@ describe('initBackground', () => {
     `;
 
     document.documentElement.classList.add('dark');
-    globalThis.fetch = vi.fn().mockResolvedValue({ text: vi.fn().mockResolvedValue('shader') }) as typeof fetch;
     window.requestAnimationFrame = vi.fn().mockImplementation(() => 1);
 
     await initBackground();
@@ -353,7 +357,6 @@ describe('initBackground', () => {
     `;
 
     document.documentElement.classList.add('dark');
-    globalThis.fetch = vi.fn().mockResolvedValue({ text: vi.fn().mockResolvedValue('shader') }) as typeof fetch;
     window.requestAnimationFrame = vi.fn().mockImplementation(() => 1);
 
     await initBackground();
@@ -368,5 +371,34 @@ describe('initBackground', () => {
       [{ isIntersecting: true } as IntersectionObserverEntry],
       {} as IntersectionObserver,
     );
+  });
+
+  it('retries a failed Three.js import on the next initialization and keeps the successful shader downloads', async () => {
+    document.body.innerHTML = '<div id="light-bg"></div><div id="dark-bg"></div>';
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const three = await vi.importMock('three');
+
+    vi.doMock('three', () => {
+      throw new Error('module download failed');
+    });
+
+    try {
+      await initBackground();
+
+      expect(consoleError).toHaveBeenCalledOnce();
+      expect(document.querySelector('#dark-bg canvas')).toBeNull();
+
+      const loadThree = vi.fn(() => three);
+
+      vi.doMock('three', loadThree);
+
+      await initBackground();
+
+      expect(loadThree).toHaveBeenCalledOnce();
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(document.querySelector('#dark-bg canvas')).not.toBeNull();
+    } finally {
+      vi.doUnmock('three');
+    }
   });
 });

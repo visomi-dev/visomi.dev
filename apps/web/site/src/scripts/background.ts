@@ -1,10 +1,11 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 
 const basePath = import.meta.env.BASE_URL;
 const vertexShaderUrl = `${basePath}assets/home/background/background.vert`;
 const fragmentShaderUrl = `${basePath}assets/home/background/background.frag`;
 const timeStep = 1 / 60;
 const maxPixelRatio = 1.5;
+const contextAttributes = { antialias: false, alpha: true, powerPreference: 'low-power' } as const;
 
 type BackgroundState = {
   scene: THREE.Scene;
@@ -23,6 +24,7 @@ let frameId: number | null = null;
 let isRunning = false;
 const cleanups: Cleanup[] = [];
 let shadersPromise: Promise<[string, string] | null> | undefined;
+let threePromise: Promise<Awaited<ReturnType<typeof importThree>> | null> | undefined;
 
 const stopLoop = () => {
   isRunning = false;
@@ -92,19 +94,47 @@ const teardown = () => {
   }
 };
 
-const loadShaders = async (): Promise<[string, string] | null> => {
-  try {
-    const shaders = await Promise.all([
-      fetch(vertexShaderUrl).then((response) => response.text()),
-      fetch(fragmentShaderUrl).then((response) => response.text()),
-    ]);
+const loadShader = async (url: string) => {
+  const response = await fetch(url);
 
-    return shaders;
-  } catch (error) {
+  if (!response.ok) {
+    throw new Error(`Background shader request failed with status ${response.status}`);
+  }
+
+  return response.text();
+};
+
+const loadShaders = () =>
+  (shadersPromise ??= Promise.all([loadShader(vertexShaderUrl), loadShader(fragmentShaderUrl)]).catch((error) => {
+    shadersPromise = undefined;
     console.error('Failed to load background shaders:', error);
 
     return null;
-  }
+  }));
+
+const importThree = async () => {
+  const { Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderer } =
+    await import('three');
+
+  return { Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderer };
+};
+
+const loadThree = () =>
+  (threePromise ??= importThree().catch((error) => {
+    threePromise = undefined;
+    console.error('Failed to load the background renderer:', error);
+
+    return null;
+  }));
+
+const supportsWebGL2 = () => {
+  const probe = document
+    .createElement('canvas')
+    .getContext('webgl2', contextAttributes) as WebGL2RenderingContext | null;
+
+  probe?.getExtension('WEBGL_lose_context')?.loseContext();
+
+  return probe !== null;
 };
 
 export const initBackground = async () => {
@@ -173,24 +203,36 @@ export const initBackground = async () => {
     clearTimeout(transitionTimer);
   });
 
+  if (!threePromise && !supportsWebGL2()) {
+    return;
+  }
+
   const controller = new AbortController();
 
   cleanups.push(() => controller.abort());
 
   // The document owns the downloads. Each page owns only its renderer.
-  const shaders = await (shadersPromise ??= loadShaders());
+  const [shaders, three] = await Promise.all([loadShaders(), loadThree()]);
 
-  if (controller.signal.aborted || !shaders) {
+  if (controller.signal.aborted || !shaders || !three) {
+    return;
+  }
+
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('webgl2', contextAttributes) as WebGL2RenderingContext | null;
+
+  if (!context) {
     return;
   }
 
   const [vertexShader, fragmentShader] = shaders;
+  const { Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderer } = three;
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const resolution = new THREE.Vector2(window.innerWidth, window.innerHeight);
+  const scene = new Scene();
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const resolution = new Vector2(window.innerWidth, window.innerHeight);
 
-  const material = new THREE.ShaderMaterial({
+  const material = new ShaderMaterial({
     uniforms: {
       iTime: { value: 0 },
       iResolution: { value: resolution },
@@ -199,30 +241,18 @@ export const initBackground = async () => {
     fragmentShader,
   });
 
-  const geometry = new THREE.PlaneGeometry(2, 2);
-  const mesh = new THREE.Mesh(geometry, material);
+  const geometry = new PlaneGeometry(2, 2);
+  const mesh = new Mesh(geometry, material);
 
   scene.add(mesh);
-
-  const canvas = document.createElement('canvas');
-  const context = canvas.getContext('webgl2', { antialias: false, alpha: true, powerPreference: 'low-power' });
-
-  if (!context) {
-    geometry.dispose();
-    material.dispose();
-
-    return;
-  }
 
   let renderer: THREE.WebGLRenderer;
 
   try {
-    renderer = new THREE.WebGLRenderer({
+    renderer = new WebGLRenderer({
       canvas,
       context,
-      antialias: false,
-      alpha: true,
-      powerPreference: 'low-power',
+      ...contextAttributes,
     });
   } catch {
     geometry.dispose();
@@ -287,6 +317,7 @@ export const destroyBackground = () => teardown();
 export const __resetBackgroundForTesting = () => {
   teardown();
   shadersPromise = undefined;
+  threePromise = undefined;
 };
 
 const start = () => {
