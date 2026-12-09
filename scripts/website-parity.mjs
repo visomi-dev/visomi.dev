@@ -24,16 +24,16 @@ const pageTitles = {
   en: {
     home: 'Senior Full-Stack Engineer & Tech Lead',
     journey: 'Engineering Journey',
-    projects: 'Selected Project Systems.',
+    projects: 'Projects',
     resume: 'Resume',
-    contact: 'Initialize connection.',
+    contact: 'Contact',
   },
   es: {
     home: 'Ingeniero full-stack senior y líder técnico',
     journey: 'Trayectoria de Ingeniería',
-    projects: 'Sistemas y proyectos seleccionados.',
+    projects: 'Proyectos',
     resume: 'Currículum',
-    contact: 'Abramos una conversación.',
+    contact: 'Contacto',
   },
 };
 const withoutDiacritics = (text) => text.normalize('NFD').replace(/\p{M}/gu, '');

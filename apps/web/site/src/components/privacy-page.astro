@@ -1,20 +1,18 @@
 ---
 import { browserPrivacyCopy } from '@visomi-stack/web-shared-observability/lib/privacy-copy';
 
+import { createTranslator, type Locale } from '../i18n/translations';
 import BaseLayout from '../layouts/base-layout.astro';
-import type { Locale } from '../i18n/translations';
+
 import ConsentNotice from './consent-notice.astro';
 
 type Props = { locale: Locale };
 const { locale } = Astro.props;
 const copy = browserPrivacyCopy[locale];
-const metaDescription =
-  locale === 'es'
-    ? 'Conoce qué datos de visitas, rendimiento y errores puede recibir visomi.dev, cómo se usan y cómo elegir qué compartir desde tu navegador.'
-    : 'Learn what visit, performance, and error data visomi.dev can receive, how that data is used, and how to choose what to share from your browser.';
+const t = createTranslator(locale);
 ---
 
-<BaseLayout locale={locale} page="privacy" title={copy.title} description={metaDescription}>
+<BaseLayout locale={locale} page="privacy" title={copy.title} description={t('privacyMetaDescription')}>
   <main class="mx-auto max-w-3xl space-y-8 px-6 pt-32 pb-12">
     <h1 class="text-3xl font-semibold">{copy.title}</h1>
 

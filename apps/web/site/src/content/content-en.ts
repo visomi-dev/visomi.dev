@@ -3,6 +3,7 @@ import type { SiteContent } from './site-content.type';
 
 export const enContent: SiteContent = {
   home: {
+    metaTitle: 'Senior Full-Stack Engineer & Tech Lead',
     metaDescription:
       'Senior full-stack engineer and tech lead building scalable platforms, product foundations, and AI-enabled engineering workflows.',
     heroBadge: 'Available for senior engineering and leadership roles',
@@ -80,6 +81,7 @@ export const enContent: SiteContent = {
     ],
   },
   projects: {
+    metaTitle: 'Projects',
     metaDescription:
       'Explore Michael Villalba’s fintech products, web platforms, and internal tools, with case studies and previews of work that can be shared publicly.',
     pageLabel: `// 2017 - ${year} // PROJECTS`,
@@ -100,6 +102,7 @@ export const enContent: SiteContent = {
       'This client work is under NDA, so the visual surface stays hidden while the architecture and stack remain visible.',
   },
   resume: {
+    metaTitle: 'Resume',
     metaDescription:
       'Resume of Michael Villalba, senior full-stack engineer and tech lead with experience across fintech, SaaS, enterprise systems, and AI-enabled workflows.',
     pageLabel: '',

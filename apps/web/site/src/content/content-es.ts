@@ -3,6 +3,7 @@ import type { SiteContent } from './site-content.type';
 
 export const esContent: SiteContent = {
   home: {
+    metaTitle: 'Ingeniero full-stack senior y líder técnico',
     metaDescription:
       'Ingeniero full-stack senior y líder técnico enfocado en plataformas escalables, arquitectura reutilizable y flujos de trabajo potenciados por IA.',
     heroBadge: 'Disponible para roles senior de ingeniería y liderazgo',
@@ -93,6 +94,7 @@ export const esContent: SiteContent = {
     ],
   },
   projects: {
+    metaTitle: 'Proyectos',
     pageLabel: `// 2017 - ${year} // PROYECTOS`,
     titleLine1: 'Sistemas y',
     titleLine2: 'proyectos seleccionados.',
@@ -113,6 +115,7 @@ export const esContent: SiteContent = {
       'Este trabajo está cubierto por NDA, por eso la capa visual se mantiene oculta aunque la arquitectura y la pila tecnológica sigan siendo visibles.',
   },
   resume: {
+    metaTitle: 'Currículum',
     metaDescription:
       'Currículum de Michael Villalba, ingeniero full-stack senior y líder técnico con experiencia en fintech, SaaS, sistemas empresariales y flujos con IA.',
     pageLabel: '',

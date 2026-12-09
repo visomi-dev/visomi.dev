@@ -7,9 +7,8 @@ import BaseLayout from '../../layouts/base-layout.astro';
 
 const locale = 'en';
 const { projects } = getSiteContent(locale);
-const pageTitle = `${projects.titleLine1} ${projects.titleLine2}`;
 ---
 
-<BaseLayout locale={locale} page="projects" title={pageTitle} description={projects.metaDescription}>
+<BaseLayout locale={locale} page="projects" title={projects.metaTitle} description={projects.metaDescription}>
   <ProjectsPage locale={locale} />
 </BaseLayout>
