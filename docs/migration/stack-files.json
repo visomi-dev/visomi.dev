@@ -8155,7 +8155,9 @@
       "destination": "patches/@astrojs__node@11.1.6.patch",
       "action": "copied",
       "sourceSha256": "42af009f189bd18b290f9c1b2c825832a4c48a7c455f9cb2d572086a315aecef",
-      "destinationSha256": "42af009f189bd18b290f9c1b2c825832a4c48a7c455f9cb2d572086a315aecef"
+      "destinationSha256": "42af009f189bd18b290f9c1b2c825832a4c48a7c455f9cb2d572086a315aecef",
+      "reconciliation": "The VIS-179 Astro upgrade moved this patch to its current path.",
+      "relocatedTo": "patches/@astrojs__node@11.1.12.patch"
     },
     {
       "source": "patches/README.md",
@@ -8169,7 +8171,9 @@
       "destination": "patches/astro@7.3.3.patch",
       "action": "copied",
       "sourceSha256": "8c01b0d380f41d17cc441f2e88bf6194c2acc5a88d1ac655a4b7aa86799b87f7",
-      "destinationSha256": "8c01b0d380f41d17cc441f2e88bf6194c2acc5a88d1ac655a4b7aa86799b87f7"
+      "destinationSha256": "8c01b0d380f41d17cc441f2e88bf6194c2acc5a88d1ac655a4b7aa86799b87f7",
+      "reconciliation": "The VIS-179 Astro upgrade moved this patch to its current path.",
+      "relocatedTo": "patches/astro@7.4.7.patch"
     },
     {
       "source": "pnpm-lock.yaml",

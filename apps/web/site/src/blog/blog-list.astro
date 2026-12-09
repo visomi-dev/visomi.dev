@@ -16,6 +16,7 @@ const { locale, result } = Astro.props;
 const t = createTranslator(locale);
 const page = result.status === 200 ? result.page : 1;
 const heading = t('blogTitle');
+const title = t('blogPageTitle');
 const pageLabel = `${t('blogPage')} ${page}`;
 const canonicalPath = blogPagePath(locale, page);
 ---
@@ -25,7 +26,7 @@ const canonicalPath = blogPagePath(locale, page);
     locale={locale}
     page="blog"
     rssPath={blogFeedPath(locale)}
-    title={page === 1 ? heading : `${heading} – ${pageLabel}`}
+    title={page === 1 ? title : `${title} – ${pageLabel}`}
     description={t('blogDescription')}
     canonicalPath={canonicalPath}
     alternatePaths={page === 1 ? undefined : { [locale]: canonicalPath }}

@@ -21,7 +21,7 @@ export async function blogFeed(context: APIContext, locale: Locale): Promise<Res
   const t = createTranslator(locale);
   const absolute = (path: string) => new URL(path, context.site ?? context.url).href;
   const xml = buildRss({
-    title: `${t('blogTitle')} | VISOMI.DEV`,
+    title: `visomi.dev | ${t('blogPageTitle')}`,
     description: t('blogDescription'),
     url: absolute(getPagePath(locale, 'blog')),
     self: absolute(blogFeedPath(locale)),

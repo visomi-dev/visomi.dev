@@ -14,8 +14,10 @@ allowBuilds:
   msgpackr-extract: false
 minimumReleaseAgeExclude:
   - '@angular/ssr@22.2.5'
+overrides:
+  'engine.io-client@6.6.8>ws': '^8.23.0'
 patchedDependencies:
   '@angular/build@22.2.4': patches/@angular__build@22.2.4.patch
   '@angular/ssr@22.2.5': patches/@angular__ssr@22.2.5.patch
-  '@astrojs/node@11.1.6': patches/@astrojs__node@11.1.6.patch
-  astro@7.3.3: patches/astro@7.3.3.patch
+  '@astrojs/node@11.1.12': patches/@astrojs__node@11.1.12.patch
+  astro@7.4.7: patches/astro@7.4.7.patch

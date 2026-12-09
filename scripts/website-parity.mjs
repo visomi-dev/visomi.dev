@@ -20,6 +20,23 @@ const adjusted = process.env.PARITY_ACCESSIBILITY_BASELINE === 'true';
 assert(!adjusted || mode === 'baseline', 'Contrast reference is captured only from the original baseline');
 const baseline = adjusted || mode === 'compare' ? accessibilityBaseline : originalBaseline;
 const output = mode === 'baseline' ? baseline : 'artifacts/migration/parity';
+const pageTitles = {
+  en: {
+    home: 'Senior Full-Stack Engineer & Tech Lead',
+    journey: 'Engineering Journey',
+    projects: 'Projects',
+    resume: 'Resume',
+    contact: 'Contact',
+  },
+  es: {
+    home: 'Ingeniero full-stack senior y líder técnico',
+    journey: 'Trayectoria de Ingeniería',
+    projects: 'Proyectos',
+    resume: 'Currículum',
+    contact: 'Contacto',
+  },
+};
+const withoutDiacritics = (text) => text.normalize('NFD').replace(/\p{M}/gu, '');
 
 await mkdir(output, { recursive: true });
 
@@ -225,6 +242,14 @@ try {
 
             // VIS-91 removes the duplicate screen-reader string, keeping the localized button label.
             expected.text = expected.text.replace(' Toggle theme ', ' ');
+            expected.title = `visomi.dev | ${pageTitles[locale][pageName]}`;
+
+            // VIS-180 corrects Spanish spelling in the text captured by the migration baseline.
+            if (locale === 'es') {
+              expected.text = withoutDiacritics(expected.text).replace(/\bConstruyi\b/g, 'Construi');
+              metadata.text = withoutDiacritics(metadata.text);
+            }
+
             assert.deepEqual(metadata, expected, `${name}: content or metadata changed`);
             const before = await sharp(join(baseline, `${name}.png`))
               .ensureAlpha()

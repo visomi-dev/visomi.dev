@@ -49,7 +49,7 @@ for (const mode of ['direct', 'https-proxy']) {
 
       await expect(
         page.getByText(
-          locale === 'es' ? 'Mensaje enviado. Te respondere pronto.' : 'Message sent. I will get back to you soon.',
+          locale === 'es' ? 'Mensaje enviado. Te responderé pronto.' : 'Message sent. I will get back to you soon.',
         ),
       ).toBeVisible();
 

@@ -71,6 +71,11 @@ The worker should enforce the following rules inspired by the FIU guidance:
 6. `server` promotes the generated files into `apps/website/public/images/seo/...`.
 7. `server` also mirrors the promoted files into `dist/apps/website/client/images/seo/...` when available so the running monolith can immediately serve the refreshed images.
 
+The worker passes an installed Chromium executable to Puppeteer. The previous
+`@puppeteer/browsers` dependency used `extract-zip` to unpack downloaded browsers.
+That download path was outside the worker's runtime flow. Puppeteer 25 removes
+`extract-zip` from the dependency tree, resolving both unpatched advisories.
+
 ## Review Checklist
 
 - BullMQ queue and worker are reusable for future async jobs.

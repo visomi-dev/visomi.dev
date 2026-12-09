@@ -1,0 +1,14 @@
+diff --git a/dist/core/app/node.js b/dist/core/app/node.js
+--- a/dist/core/app/node.js
++++ b/dist/core/app/node.js
+@@ -199,8 +199,8 @@
+ 			// Cancelling the reader may reject not just because of
+ 			// an error in the ReadableStream's cancel callback, but
+ 			// also because of an error anywhere in the stream.
+-			reader.cancel().catch((err) => {
+-				console.error("There was an uncaught error in the middle of the stream while rendering %s.", destination.req.url, err);
++			reader.cancel().catch(() => {
++				console.error("site_response_cancel_failed");
+ 			});
+ 		});
+ 		let result = await reader.read();

@@ -79,6 +79,7 @@ export type HomeFeature = {
 
 export type SiteContent = {
   home: {
+    metaTitle: string;
     metaDescription: string;
     heroBadge: string;
     heroTitleLine1: string;
@@ -101,6 +102,8 @@ export type SiteContent = {
     features: HomeFeature[];
   };
   projects: {
+    metaTitle: string;
+    metaDescription: string;
     pageLabel: string;
     titleLine1: string;
     titleLine2: string;
@@ -115,6 +118,7 @@ export type SiteContent = {
     privatePreviewDescription: string;
   };
   resume: {
+    metaTitle: string;
     metaDescription: string;
     pageLabel: string;
     name: string;

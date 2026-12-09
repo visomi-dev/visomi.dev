@@ -15,6 +15,63 @@ async function pauseBackground(page: Page) {
   });
 }
 
+test('loads both background shaders once without aborted requests', async ({ page }) => {
+  const shaderPath = /\/background\/background\.(?:vert|frag)$/;
+  const started: string[] = [];
+  const finished: string[] = [];
+  const failed: string[] = [];
+  let release: () => void = () => undefined;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  const shaderRequests = (urls: string[]) =>
+    urls
+      .map((url) => new URL(url).pathname)
+      .filter((path) => shaderPath.test(path))
+      .sort();
+
+  page.on('request', (request) => started.push(request.url()));
+  page.on('requestfinished', (request) => finished.push(request.url()));
+  page.on('requestfailed', (request) => failed.push(request.url()));
+
+  await page.route(shaderPath, async (route) => {
+    await pending;
+
+    await route.continue();
+  });
+
+  await page.addInitScript(() => {
+    document.addEventListener('astro:page-load', () => {
+      document.documentElement.dataset['testPageLoaded'] = '';
+    });
+  });
+
+  try {
+    await page.goto('/');
+
+    await expect(page.locator('html')).toHaveAttribute('data-test-page-loaded', '');
+  } finally {
+    release();
+  }
+
+  const shaders = ['/assets/home/background/background.frag', '/assets/home/background/background.vert'];
+
+  await expect.poll(() => shaderRequests(finished)).toEqual(shaders);
+
+  expect(shaderRequests(started)).toEqual(shaders);
+  expect(shaderRequests(failed)).toEqual([]);
+
+  await follow(page, '/journey/', 1280);
+
+  await expect(page).toHaveURL('/journey/');
+
+  await expect(page.locator('html')).toHaveAttribute('data-test-page-loaded', '');
+
+  expect(shaderRequests(started)).toEqual(shaders);
+  expect(shaderRequests(failed)).toEqual([]);
+});
+
 for (const width of [375, 1440]) {
   for (const locale of ['en', 'es']) {
     const prefix = locale === 'es' ? '/es' : '';
@@ -23,7 +80,7 @@ for (const width of [375, 1440]) {
     const journey = `${prefix}/journey/`;
     const contact = `${prefix}/contact/`;
     const journeyTitle =
-      locale === 'en' ? 'Engineering Journey | VISOMI.DEV' : 'Trayectoria de Ingenieria | VISOMI.DEV';
+      locale === 'en' ? 'visomi.dev | Engineering Journey' : 'visomi.dev | Trayectoria de Ingeniería';
     const otherLocale = locale === 'en' ? 'es' : 'en';
     const otherPrefix = otherLocale === 'es' ? '/es' : '';
 

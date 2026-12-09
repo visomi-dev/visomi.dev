@@ -1,0 +1,142 @@
+diff --git a/dist/middleware.js b/dist/middleware.js
+--- a/dist/middleware.js
++++ b/dist/middleware.js
+@@ -27,8 +27,8 @@
+ 		try {
+ 			await handler(req, res, next, locals);
+ 		} catch (err) {
+-			logger.error(`Could not render ${req.url}`);
+-			console.error(err);
++			if (next) return next(err);
++			logger.error("site_request_failed");
+ 			if (!res.headersSent) {
+ 				res.writeHead(500, `Server error`);
+ 				res.end();
+diff --git a/dist/serve-app.js b/dist/serve-app.js
+--- a/dist/serve-app.js
++++ b/dist/serve-app.js
+@@ -1,4 +1,3 @@
+-import { AsyncLocalStorage } from "node:async_hooks";
+ import { createReadStream } from "node:fs";
+ import path from "node:path";
+ import { Readable } from "node:stream";
+@@ -41,20 +40,13 @@
+ */
+ export function createAppHandler(app, options) {
+ 	const logger = app.adapterLogger;
+-	const requestContext = new AsyncLocalStorage();
++	const allowedDomains = [...(app.getAllowedDomains?.() ?? [])];
++	// Preserve the gateway's explicitly configured origin for direct loopback requests.
++	const gatewayOrigin = options.mode === "middleware" ? URL.parse(process.env.AUTH_ORIGIN ?? "") : null;
++	if (gatewayOrigin?.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(gatewayOrigin.hostname)) {
++		allowedDomains.push({ hostname: gatewayOrigin.hostname, protocol: "http", port: gatewayOrigin.port });
++	}
+ 	const abortedRequestErrors = new WeakSet();
+-	process.on("unhandledRejection", (reason) => {
+-		const requestUrl = requestContext.getStore();
+-		if (!requestUrl) {
+-			const error = reason instanceof Error ? reason.stack || reason.message : String(reason);
+-			logger.error(`Unhandled rejection outside request context\n${error}`);
+-			process.exitCode = 1;
+-			return;
+-		}
+-		if (reason instanceof Error && abortedRequestErrors.has(reason)) return;
+-		const error = reason instanceof Error ? reason.stack || reason.message : String(reason);
+-		logger.error(`Unhandled rejection while rendering ${requestUrl}\n${error}`);
+-	});
+ 	const client = resolveClientDir(options);
+ 	// Read prerendered error pages directly from disk instead of fetching over HTTP.
+ 	// This avoids SSRF risks and is more efficient.
+@@ -74,23 +66,20 @@
+ 	// Use the configured body size limit. A value of 0 or Infinity disables the limit.
+ 	const effectiveBodySizeLimit = options.bodySizeLimit === 0 || options.bodySizeLimit === Number.POSITIVE_INFINITY ? undefined : options.bodySizeLimit;
+ 	return async (req, res, next, locals) => {
+-		// Tag the exact error object emitted when this request's socket dies so
+-		// the unhandledRejection listener can tell client disconnects apart from
+-		// genuine errors that happen to carry the same code (e.g. ECONNRESET
+-		// from an outbound fetch in user code).
++		// Distinguish client disconnects from errors raised by application code.
+ 		req.once("error", (error) => {
+ 			if (error.code === "ECONNRESET") abortedRequestErrors.add(error);
+ 		});
+ 		let request;
+ 		try {
+ 			request = createRequestFromNodeRequest(req, {
+-				allowedDomains: app.getAllowedDomains?.() ?? [],
++				allowedDomains,
+ 				bodySizeLimit: effectiveBodySizeLimit,
+ 				port: options.port
+ 			});
+ 		} catch (err) {
+-			logger.error(`Could not render ${req.url}`);
+-			console.error(err);
++			if (next) return next(err);
++			logger.error("site_request_failed");
+ 			res.statusCode = 500;
+ 			res.end("Internal Server Error");
+ 			return;
+@@ -104,39 +93,32 @@
+ 				routeData = app.match(request);
+ 			}
+ 			if (routeData) {
+-				await requestContext.run(request.url, async () => {
+-					const response = await app.render(request, {
+-						addCookieHeader: true,
+-						locals,
+-						routeData,
+-						prerenderedErrorPageFetch
+-					});
+-					await writeResponse(response, res);
++				const response = await app.render(request, {
++					addCookieHeader: true,
++					locals,
++					routeData,
++					prerenderedErrorPageFetch
+ 				});
++				await writeResponse(response, res);
+ 			} else if (next) {
+ 				// Since we're not calling `writeResponse()`, clean up the AbortController and socket listeners
+ 				const cleanup = getAbortControllerCleanup(req);
+ 				if (cleanup) cleanup();
+ 				return next();
+ 			} else {
+-				await requestContext.run(request.url, async () => {
+-					const response = await app.render(request, {
+-						addCookieHeader: true,
+-						prerenderedErrorPageFetch
+-					});
+-					await writeResponse(response, res);
++				const response = await app.render(request, {
++					addCookieHeader: true,
++					prerenderedErrorPageFetch
+ 				});
++				await writeResponse(response, res);
+ 			}
+ 		} catch (err) {
+ 			// Client disconnected mid-request: the exact error object is tagged
+ 			// in `abortedRequestErrors`, and there is nobody left to respond to.
+ 			if (err instanceof Error && abortedRequestErrors.has(err)) return;
+-			// Any other failure is a genuine request error. Log it with the
+-			// request URL, then finish the response: a 500 while the headers are
+-			// still pending, or terminate the connection once a response has
+-			// already started.
+-			const error = err instanceof Error ? err.stack || err.message : String(err);
+-			logger.error(`Could not render ${request.url}\n${error}`);
++			getAbortControllerCleanup(req)?.();
++			if (next) return next(err);
++			logger.error("site_request_failed");
+ 			if (!res.headersSent) {
+ 				res.statusCode = 500;
+ 				res.end("Internal Server Error");
+diff --git a/dist/server.js b/dist/server.js
+--- a/dist/server.js
++++ b/dist/server.js
+@@ -6,6 +6,8 @@
+ import _startServer, { createStandaloneHandler } from "./standalone.js";
+ setGetEnv((key) => process.env[key]);
+ const app = createApp({ streaming: !options.experimentalDisableStreaming });
++// Resolve the configured destination before handling any requests.
++await app.getLogger();
+ const headersMap = options.staticHeaders ? readHeadersJson(app.manifest.outDir) : undefined;
+ export { options };
+ export const handler = options.mode === "middleware" ? createMiddleware(app, options) : createStandaloneHandler(app, options, headersMap);
