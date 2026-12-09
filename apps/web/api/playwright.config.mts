@@ -14,7 +14,7 @@ export default defineConfig({
     reuseExistingServer: false,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 60000 },
     cwd: workspaceRoot,
-    env: { VISOMI_E2E_PORT: '8185', VISOMI_E2E_RUNTIME: 'web-api', TSX_TSCONFIG_PATH: 'tsconfig.base.json' },
+    env: { E2E_PORT: '8185', E2E_RUNTIME: 'web-api', TSX_TSCONFIG_PATH: 'tsconfig.base.json' },
   },
   projects: [{ name: 'web-api' }],
 });

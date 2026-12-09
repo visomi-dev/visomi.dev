@@ -1,5 +1,4 @@
 import { execFile, type ExecFileOptions } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -30,7 +29,7 @@ const owner: TestCompose = {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.stubEnv('VISOMI_TEST_COMPOSE', undefined);
+  vi.stubEnv('TEST_COMPOSE_CLI', undefined);
   vi.mocked(execFile).mockImplementation(((...args: unknown[]) => {
     (args.at(-1) as (error: null, output: object) => void)(null, { stdout: '', stderr: '' });
   }) as never);
@@ -39,8 +38,8 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('test Compose command ownership', () => {
-  it.each(['docker', 'podman-compose'] as const)('honors the explicit %s provider', async (provider) => {
-    vi.stubEnv('VISOMI_TEST_COMPOSE', provider);
+  it.each(['docker', 'podman', 'podman-compose'] as const)('honors the explicit %s provider', async (provider) => {
+    vi.stubEnv('TEST_COMPOSE_CLI', provider);
     const resource = await createTestCompose(owner.directory, owner.telemetryDirectory, 'web-gateway');
 
     expect(resource).toEqual({
@@ -51,40 +50,15 @@ describe('test Compose command ownership', () => {
     expect(execFile).not.toHaveBeenCalled();
   });
 
-  it('detects Docker Compose without consulting a daemon or starting services', async () => {
-    const resource = await createTestCompose(owner.directory, owner.telemetryDirectory, 'web-api');
+  it('defaults to Podman Compose for local fixtures', async () => {
+    const resource = await createTestCompose(owner.directory, owner.telemetryDirectory, 'postgres');
 
-    expect(resource.provider).toBe('docker');
-    expect(execFile).toHaveBeenCalledWith('docker', ['compose', 'version'], { timeout: 5000 }, expect.any(Function));
-  });
-
-  it('uses podman-compose when Docker Compose is unavailable', async () => {
-    vi.mocked(execFile).mockImplementationOnce(((...args: unknown[]) => {
-      (args.at(-1) as (error: Error) => void)(new Error('synthetic_docker_unavailable'));
-    }) as never);
-    const resource = await createTestCompose(owner.directory, owner.telemetryDirectory, 'web-api');
-
-    expect(resource.provider).toBe('podman-compose');
-    expect(execFile).toHaveBeenLastCalledWith('podman-compose', ['version'], { timeout: 5000 }, expect.any(Function));
-  });
-
-  it('detects the Docker-to-Podman shim and avoids the external Docker Compose API compatibility bridge', async () => {
-    vi.mocked(execFile).mockImplementationOnce(((...args: unknown[]) => {
-      (args.at(-1) as (error: null, output: object) => void)(null, { stdout: 'podman version 5.4.2', stderr: '' });
-    }) as never);
-    const resource = await createTestCompose(owner.directory, owner.telemetryDirectory, 'web-api');
-
-    expect(resource.provider).toBe('podman-compose');
-    expect(execFile).not.toHaveBeenCalledWith(
-      'docker',
-      ['compose', 'version'],
-      expect.anything(),
-      expect.any(Function),
-    );
+    expect(resource).toEqual({ ...owner, provider: 'podman' });
+    expect(execFile).not.toHaveBeenCalled();
   });
 
   it('rejects an unsupported provider instead of interpreting a shell command', async () => {
-    vi.stubEnv('VISOMI_TEST_COMPOSE', 'synthetic; unsafe');
+    vi.stubEnv('TEST_COMPOSE_CLI', 'synthetic; unsafe');
 
     await expect(createTestCompose(owner.directory, owner.telemetryDirectory, 'web-api')).rejects.toThrow(
       'test_compose_provider_invalid',
@@ -102,77 +76,6 @@ describe('test Compose command ownership', () => {
       expect.objectContaining({ timeout: 600000 }),
       expect.any(Function),
     );
-  });
-
-  it.each([
-    ['true pasta', 'pasta'],
-    ['true slirp4netns', 'slirp4netns'],
-    ['false pasta', undefined],
-    ['unknown', undefined],
-  ])('uses a private user-mode network only for supported host-only Podman fixtures: %s', async (info, expected) => {
-    vi.stubEnv('VISOMI_TEST_COMPOSE', 'podman-compose');
-    vi.mocked(execFile).mockImplementationOnce(((...args: unknown[]) => {
-      (args.at(-1) as (error: null, result: object) => void)(null, { stdout: info });
-    }) as never);
-
-    const result = await createTestCompose(owner.directory, owner.telemetryDirectory, 'postgres');
-
-    expect(result.hostNetwork).toBe(expected);
-    expect(result.app).toBe('web-api');
-  });
-
-  it('falls back to Compose when the host network driver cannot be determined', async () => {
-    vi.stubEnv('VISOMI_TEST_COMPOSE', 'podman-compose');
-    vi.mocked(execFile).mockImplementationOnce(((...args: unknown[]) => {
-      (args.at(-1) as (error: Error) => void)(new Error('info unavailable'));
-    }) as never);
-
-    const result = await createTestCompose(owner.directory, owner.telemetryDirectory, 'postgres');
-
-    expect(result.hostNetwork).toBeUndefined();
-  });
-
-  it('starts and removes only the host-only PostgreSQL container using the Compose image pin', async () => {
-    const host = { ...owner, provider: 'podman-compose', hostNetwork: 'pasta' } as const;
-    const signal = new AbortController().signal;
-
-    await runTestCompose(host, ['up', '-d', 'postgres'], signal);
-
-    const args = vi.mocked(execFile).mock.calls[0][1] as string[];
-    const compose = await readFile(new URL('../../../../../compose.yaml', import.meta.url), 'utf8');
-
-    expect(compose).toContain('postgres:\n    image: ' + args.at(-1) + '\n');
-    expect(args).toEqual(
-      expect.arrayContaining([
-        '--network',
-        'pasta',
-        '--publish',
-        '127.0.0.1::5432',
-        '--tmpfs',
-        '/var/lib/postgresql/data:size=256m',
-        '--label',
-        'io.podman.compose.project=' + host.project,
-      ]),
-    );
-
-    expect(() => runTestCompose(host, ['up', '-d', 'app'], signal)).toThrow('isolated_postgres_host_command_invalid');
-
-    await runTestCompose(host, ['port', 'postgres', '5432'], signal);
-
-    expect(vi.mocked(execFile).mock.calls[1][1]).toEqual(['port', host.project + '-postgres', '5432/tcp']);
-
-    await stopTestCompose(host, signal);
-
-    expect(execFile).toHaveBeenCalledTimes(3);
-    expect(vi.mocked(execFile).mock.calls[2][1]).toEqual([
-      'rm',
-      '--force',
-      '--time',
-      '2',
-      '--volumes',
-      '--filter',
-      'label=io.podman.compose.project=' + host.project,
-    ]);
   });
 
   it.each(['web-api', 'web-gateway'] as const)('isolates %s from ambient development settings', async (app) => {
@@ -206,33 +109,50 @@ describe('test Compose command ownership', () => {
     );
     expect(options.env).toMatchObject({
       APP_NAME: app,
-      VISOMI_TEST_APP_ROOT: app === 'web-api' ? 'apps/web/api' : 'apps/web/gateway',
+      TEST_APP_ROOT: app === 'web-api' ? 'apps/web/api' : 'apps/web/gateway',
       APP_PORT: app === 'web-api' ? '3307' : '3317',
       POSTGRES_DB: 'visomi_auth_test',
       POSTGRES_PORT: '',
       REDIS_PORT: '',
       HOST_BINDING: '127.0.0.1:',
       APP_DATABASE_URL: 'postgresql://visomi_test:synthetic-test-password@postgres:5432/visomi_auth_test',
-      VISOMI_TEST_TELEMETRY_DIR: owner.telemetryDirectory,
+      TEST_TELEMETRY_DIR: owner.telemetryDirectory,
     });
   });
 
-  it('invokes the Podman provider directly with the same owned project', async () => {
-    await runTestCompose({ ...owner, provider: 'podman-compose' }, ['down', '--volumes']);
+  it.each(['podman', 'podman-compose'] as const)(
+    'starts PostgreSQL through Podman Compose with %s',
+    async (provider) => {
+      await runTestCompose({ ...owner, provider }, ['up', '-d', 'postgres']);
 
-    const [command, args] = vi.mocked(execFile).mock.calls[0];
-
-    expect(execFile).toHaveBeenCalledWith(
-      'podman-compose',
-      expect.any(Array),
-      expect.objectContaining({ timeout: 20000 }),
-      expect.any(Function),
-    );
-    expect(command).toBe('podman-compose');
-    expect(args).not.toContain('compose');
-    expect(args?.[0]).toBe('--in-pod=false');
-    expect(args).toEqual(expect.arrayContaining(['-p', owner.project, 'down', '--volumes']));
-  });
+      expect(execFile).toHaveBeenCalledExactlyOnceWith(
+        'podman',
+        [
+          'compose',
+          ...(provider === 'podman-compose' ? ['--in-pod=false'] : []),
+          '--env-file',
+          owner.directory + '/compose.env',
+          '-f',
+          expect.stringContaining('/compose.yaml'),
+          '-f',
+          expect.stringContaining('/compose.test.yaml'),
+          '-p',
+          owner.project,
+          'up',
+          '-d',
+          'postgres',
+        ],
+        expect.objectContaining({
+          env: expect.objectContaining({
+            HOST_BINDING: '127.0.0.1:',
+            POSTGRES_PORT: '',
+            ...(provider === 'podman-compose' ? { PODMAN_COMPOSE_PROVIDER: 'podman-compose' } : {}),
+          }),
+        }),
+        expect.any(Function),
+      );
+    },
+  );
 
   it('keeps an allocated Redis binding stable instead of using an ambient development port', async () => {
     vi.stubEnv('REDIS_PORT', '6379');
@@ -270,8 +190,6 @@ describe('test Compose command ownership', () => {
     { app: 'synthetic-app' },
     { app: 'api' },
     { app: 'gateway' },
-    { hostNetwork: 'pasta' },
-    { provider: 'podman-compose', hostNetwork: 'other' },
     { redisPort: 0 },
     { redisPort: 65536 },
     { redisPort: 1.5 },
