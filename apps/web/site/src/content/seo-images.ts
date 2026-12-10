@@ -9,7 +9,17 @@ const IMAGE_VERSION = '2026-04-10';
 
 const appendVersion = (path: string) => `${path}?v=${IMAGE_VERSION.replace(/\//g, '.')}`;
 
-const seoImagesByPage: Record<Exclude<PageId, 'privacy' | 'blog' | 'stack'>, Record<Locale, SeoImage>> = {
+const seoImagesByPage: Record<Exclude<PageId, 'privacy'>, Record<Locale, SeoImage>> = {
+  blog: {
+    en: {
+      alt: 'Engineering blog preview for visomi.dev',
+      image: appendVersion('/images/seo/en/blog.png'),
+    },
+    es: {
+      alt: 'Vista previa del blog de ingeniería de visomi.dev',
+      image: appendVersion('/images/seo/es/blog.png'),
+    },
+  },
   contact: {
     en: {
       alt: 'Contact page preview for visomi.dev',
@@ -60,9 +70,18 @@ const seoImagesByPage: Record<Exclude<PageId, 'privacy' | 'blog' | 'stack'>, Rec
       image: appendVersion('/images/seo/es/resume.png'),
     },
   },
+  stack: {
+    en: {
+      alt: 'Visomi Stack architecture preview',
+      image: appendVersion('/images/seo/en/stack.png'),
+    },
+    es: {
+      alt: 'Vista previa de la arquitectura de Visomi Stack',
+      image: appendVersion('/images/seo/es/stack.png'),
+    },
+  },
 };
 
-const getSeoImage = (page: PageId, locale: Locale) =>
-  seoImagesByPage[page === 'privacy' || page === 'blog' || page === 'stack' ? 'home' : page][locale];
+const getSeoImage = (page: PageId, locale: Locale) => seoImagesByPage[page === 'privacy' ? 'home' : page][locale];
 
 export { getSeoImage };
