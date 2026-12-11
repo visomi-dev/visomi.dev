@@ -7015,28 +7015,28 @@
     {
       "source": "docs/architecture.md",
       "action": "excluded",
-      "reason": "Stack-specific handbook/showcase documentation is replaced by repository-specific README, migration evidence and release/cutover runbooks.",
+      "reason": "Stack handbook and showcase material is covered by the repository README and migration evidence. Private operational runbooks are excluded from this public repository.",
       "sourceSha256": "ab08b107854e2a89bd91678c7f314a351c1e899d3342b8e413f655d741910dba",
       "scope": "tooling-or-reference"
     },
     {
       "source": "docs/deployment.md",
       "action": "excluded",
-      "reason": "Stack-specific handbook/showcase documentation is replaced by repository-specific README, migration evidence and release/cutover runbooks.",
+      "reason": "Stack handbook and showcase material is covered by the repository README and migration evidence. Private operational runbooks are excluded from this public repository.",
       "sourceSha256": "023f7babb5dc1b67637d728465e84291c78a3163b2bca474bd83749c7d2a0af1",
       "scope": "tooling-or-reference"
     },
     {
       "source": "docs/development.md",
       "action": "excluded",
-      "reason": "Stack-specific handbook/showcase documentation is replaced by repository-specific README, migration evidence and release/cutover runbooks.",
+      "reason": "Stack handbook and showcase material is covered by the repository README and migration evidence. Private operational runbooks are excluded from this public repository.",
       "sourceSha256": "d853ea39053388f80d8228be5488b661c81ff00d006e0cfb452c276a68542afa",
       "scope": "tooling-or-reference"
     },
     {
       "source": "docs/frontend-ui-catalog.md",
       "action": "excluded",
-      "reason": "Stack-specific handbook/showcase documentation is replaced by repository-specific README, migration evidence and release/cutover runbooks.",
+      "reason": "Stack handbook and showcase material is covered by the repository README and migration evidence. Private operational runbooks are excluded from this public repository.",
       "sourceSha256": "3d04aa25b6d6a7eb4f190a4b80a271d54f6b899ff4557cb36dd6c6a10163dcc1",
       "scope": "tooling-or-reference"
     },
@@ -7067,14 +7067,14 @@
     {
       "source": "docs/web-foundations.md",
       "action": "excluded",
-      "reason": "Stack-specific handbook/showcase documentation is replaced by repository-specific README, migration evidence and release/cutover runbooks.",
+      "reason": "Stack handbook and showcase material is covered by the repository README and migration evidence. Private operational runbooks are excluded from this public repository.",
       "sourceSha256": "07f732874d9a67528e7c151025cf9934d5477b9e1337401d4198a6e7633b3050",
       "scope": "tooling-or-reference"
     },
     {
       "source": "docs/website.md",
       "action": "excluded",
-      "reason": "Stack-specific handbook/showcase documentation is replaced by repository-specific README, migration evidence and release/cutover runbooks.",
+      "reason": "Stack handbook and showcase material is covered by the repository README and migration evidence. Private operational runbooks are excluded from this public repository.",
       "sourceSha256": "0dc87ff9472240a86541e63e4aa7bdef798cc517410b93a28677e06568603e4d",
       "scope": "tooling-or-reference"
     },
