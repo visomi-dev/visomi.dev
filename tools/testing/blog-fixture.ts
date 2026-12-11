@@ -19,6 +19,7 @@ export async function seedBlog(database: Database): Promise<void> {
         translationKey: `synthetic-${index}`,
         status: 'published',
         publishedAt: new Date(Date.UTC(2024, 0, index)),
+        updatedAt: new Date(Date.UTC(2024, 1, index)),
       });
     }
     for (const status of ['draft', 'published'] as const) {

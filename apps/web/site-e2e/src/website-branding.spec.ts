@@ -46,7 +46,7 @@ for (const theme of ['light', 'dark'] as const) {
 
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-        const iconUrl = await page.locator('link[rel="icon"]').getAttribute('href');
+        const iconUrl = await page.locator('link[rel="icon"]').first().getAttribute('href');
         const icon = await page.request.get(iconUrl!);
         const iconBody = await icon.text();
 
@@ -110,6 +110,57 @@ for (const theme of ['light', 'dark'] as const) {
     }
   }
 }
+
+test('serves the installed icons, manifest, and security contact with revalidation', async ({ page, request }) => {
+  const document = await page.goto('/');
+
+  expect(document?.headers()['content-security-policy']).toContain("default-src 'self'");
+
+  await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute('type', 'image/svg+xml');
+
+  await expect(page.locator('link[rel="icon"]').nth(1)).toHaveAttribute('href', '/favicon.ico');
+
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png');
+
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/site.webmanifest');
+
+  for (const [path, mime] of [
+    ['/favicon.ico', 'image/x-icon'],
+    ['/apple-touch-icon.png', 'image/png'],
+    ['/icon-192.png', 'image/png'],
+    ['/icon-512.png', 'image/png'],
+    ['/site.webmanifest', 'application/manifest+json; charset=utf-8'],
+    ['/.well-known/security.txt', 'text/plain; charset=utf-8'],
+  ]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    const headers = response.headers();
+
+    expect(response.status(), path).toBe(200);
+    expect(headers['content-type'], path).toBe(mime);
+    expect(headers['cache-control'], path).toBe('public, max-age=300, must-revalidate');
+    expect(headers['etag'], path).toBeTruthy();
+
+    const revalidated = await request.get(path, { headers: { 'If-None-Match': headers['etag'] } });
+
+    expect(revalidated.status(), path).toBe(304);
+  }
+
+  const manifestResponse = await request.get('/site.webmanifest');
+  const manifest = await manifestResponse.json();
+  const securityResponse = await request.get('/.well-known/security.txt');
+  const securityContact = await securityResponse.text();
+
+  expect(manifest).toMatchObject({
+    name: 'visomi.dev',
+    icons: [
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+  });
+  expect(securityContact).toContain('Contact: https://visomi.dev/contact/\n');
+  expect(securityContact).toContain('Preferred-Languages: en, es\n');
+  expect(securityContact).toContain('Canonical: https://visomi.dev/.well-known/security.txt\n');
+});
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   const animation = reducedMotion === 'reduce' ? 'none' : 'navigation-progress-slide';

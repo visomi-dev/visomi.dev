@@ -22,6 +22,8 @@ it('preserves prerendered content, conditional caching, HEAD, MIME and safe rout
 
   await writeFile(join(folder, 'asset.unknown'), 'opaque');
 
+  await writeFile(join(folder, 'site.webmanifest'), '{"name":"synthetic"}');
+
   await mkdir(join(folder, 'directory.txt'));
 
   const app = express();
@@ -61,6 +63,13 @@ it('preserves prerendered content, conditional caching, HEAD, MIME and safe rout
 
       await asset.arrayBuffer();
     }
+    const manifest = await fetch(origin + '/site.webmanifest');
+    const body = await manifest.json();
+
+    expect(manifest.status).toBe(200);
+    expect(manifest.headers.get('content-type')).toBe('application/manifest+json; charset=utf-8');
+    expect(manifest.headers.get('cache-control')).toBe('public, max-age=300, must-revalidate');
+    expect(body).toEqual({ name: 'synthetic' });
     for (const [path, method] of [
       ['missing.txt', 'GET'],
       ['directory.txt', 'GET'],

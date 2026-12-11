@@ -94,8 +94,6 @@ export is disabled unless explicitly enabled by an operator.
 ## Migration and release
 
 [Migration provenance, parity and source inventory](docs/migration/README.md) describe the integration.
-[Contact cutover and rollback](docs/migration/contact-cutover.md) cover dry-run, freeze/drain, exclusive
-backups, reconciliation, idempotency and preservation of post-cutover submissions during rollback.
 
 The integration prepares one PR into main. Merge, deployment, provisioning, DNS/credential changes,
 and reading or migrating real contact data require separate authorization.

@@ -83,7 +83,11 @@ const growthBars = Array.from({ length: 15 }, (_, index) => ({
 }));
 ---
 
-<main class:list={[ui.container, 'min-h-screen-nav mx-auto mt-20 w-full max-w-7xl grow px-6 pt-12 pb-12']}>
+<main
+  id="main-content"
+  tabindex="-1"
+  class:list={[ui.container, 'min-h-screen-nav mx-auto mt-20 w-full max-w-7xl grow px-6 pt-12 pb-12']}
+>
   <section class="mb-20 flex flex-col gap-6 md:mb-24">
     <div class="text-muted-light dark:text-muted-dark flex items-center gap-3 font-mono text-xs tracking-wider">
       {journey.pageLabel}

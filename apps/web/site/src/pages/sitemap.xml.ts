@@ -10,10 +10,12 @@ export const prerender = false;
 
 export const GET: APIRoute = async ({ locals, site, url }) => {
   const posts = await readBlog(locals, publishedBlogPaths);
-  const pagePaths = locales.flatMap((locale) => pageIds.map((page) => getPagePath(locale, page)));
-  const postPaths = posts.available ? posts.value.map((post) => blogPostPath(post.locale, post.slug)) : [];
-  const paths = [...pagePaths, ...postPaths];
-  const xml = buildSitemap(paths.map((path) => new URL(path, site ?? url).href));
+  const absolute = (path: string) => new URL(path, site ?? url).href;
+  const pages = locales.flatMap((locale) => pageIds.map((page) => ({ url: absolute(getPagePath(locale, page)) })));
+  const articles = posts.available
+    ? posts.value.map((post) => ({ url: absolute(blogPostPath(post.locale, post.slug)), lastmod: post.modifiedAt }))
+    : [];
+  const xml = buildSitemap([...pages, ...articles]);
 
   return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
 };

@@ -32,9 +32,9 @@ const alternatePaths = {
     description={result.post.summary}
     canonicalPath={canonicalPath}
     alternatePaths={alternatePaths}
-    ogType="article"
+    article={result.post}
   >
-    <main class="mx-auto max-w-4xl px-6 pt-32 pb-16 lg:px-12">
+    <main id="main-content" tabindex="-1" class="mx-auto max-w-4xl px-6 pt-32 pb-16 lg:px-12">
       <article class="space-y-8">
         <header class="space-y-4 border-b border-neutral-300 pb-8 dark:border-neutral-700">
           <h1 class:list={[ui.heading, 'text-4xl font-semibold md:text-5xl']}>{result.post.title}</h1>

@@ -23,7 +23,7 @@ const title = t(status === 404 ? 'blogNotFound' : 'blogUnavailable');
   rssPath={blogFeedPath(locale)}
   noindex
 >
-  <main class="mx-auto max-w-4xl space-y-6 px-6 pt-32 pb-16 lg:px-12">
+  <main id="main-content" tabindex="-1" class="mx-auto max-w-4xl space-y-6 px-6 pt-32 pb-16 lg:px-12">
     <h1 class:list={[ui.heading, 'text-4xl font-semibold']}>{title}</h1>
 
     <a class:list={[ui.link, 'underline']} href={getPagePath(locale, 'blog')}>

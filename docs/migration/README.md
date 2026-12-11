@@ -120,8 +120,8 @@ Implementation and verification evidence will be recorded per issue and in the f
   only session, password sign-in/verification and logout. Template registration/account-management E2Es
   were replaced with real owner-only API/browser tests. The worker E2E uses real Redis and Chromium,
   including interruption/recovery, and writes only into an owned temporary workspace.
-- Local Compose omits unrelated MinIO and opaque-sync services. The Railway definition models the
-  existing production estate. The [VIS-62 runbook](../../.railway/README.md) records the read-only plan.
+- Local Compose omits unrelated MinIO and opaque-sync services. The project's Railway infrastructure
+  is defined in [`.railway/railway.ts`](../../.railway/railway.ts).
 
 ## Accessibility and visual evidence
 
@@ -205,25 +205,15 @@ The private browser suite covers the real response, anonymous/non-owner denial, 
 empty and error views, English/Spanish, mobile overflow and AXE. It also covers the disabled
 response for compatibility with an older API during rollout.
 
-## Deployment selection and remaining release gates
+## Deployment selection
 
 Railway IaC defines watch selection for `/assets/**`, `styles.base.css`, `.postcssrc.json`,
 application/library code, dependency patches and configuration/build inputs.
 `watch-patterns.spec.mjs` checks logo/favicon/loader-only and shared-style-only changes with Git's
 actual gitignore matching in an isolated repository, including root anchoring and unrelated
-documentation. It also checks the 18 persisted watch patterns and the gateway's build, readiness
+documentation. It also checks the 18 configured watch patterns and the gateway's build, readiness
 and restart settings directly. The application build declares shared styles/PostCSS and canonical
 brand SVGs as Nx inputs.
-
-The [Railway migration runbook](../../.railway/README.md) records the applied production plan and
-the verification for the first deployment without `railway.json`. The removal itself matches the
-persisted watch list and can exercise the source trigger after an approved merge.
-
-The owner account/configuration must also pass the read-only `web-api:owner-preflight` and subsequent
-interactive email/second-factor acceptance before enabling access. See [the cutover runbook](contact-cutover.md).
-No real account was created/modified, no real contact data was read/replayed, no exporter was enabled
-and no Railway setting, merge or deployment was applied by these implementation checks. Code/test
-completion and release/real-account acceptance are separate; VIS-26 tracks the remaining operator gates.
 
 ## Functional completion review
 
