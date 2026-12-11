@@ -76,67 +76,6 @@ Run `blog-sync` explicitly after editing posts. The gateway passes its PostgreSQ
 and preview open a pool on the first blog request. Use `pnpm nx run web-site:preview` for the standalone preview
 build. Blog pages return HTTP 503 when the database is unavailable.
 
-### Publishing blog posts to production
-
-Use a Railway CLI with `--tunnel-only` support, sign in with `railway login`, and verify that your account has
-access to the production project and its Postgres service. Use the repository's Node and pnpm versions. The tunnel
-cleanup below uses `lsof`.
-
-1. Edit the metadata and localized HTML under `content/blog/`. Open a PR and merge it after review. Work from the
-   merged revision and wait for the Railway gateway deployment to succeed. Its `preDeploy` step runs the database
-   migrations. Publish the content by running the sync explicitly.
-2. From a dedicated terminal, set `BLOG_RAILWAY_PROJECT='<project-id>'` and `BLOG_TUNNEL_PORT='<local-port>'`, using
-   an unused local port. Start the tunnel in the foreground. Redirect both output streams because the CLI includes
-   database credentials in its output.
-
-   ```sh
-   railway connect Postgres --project "$BLOG_RAILWAY_PROJECT" --environment production \
-     --tunnel-only --port "$BLOG_TUNNEL_PORT" >/dev/null 2>&1
-   ```
-
-3. In a second terminal, set the same two variables. Confirm that the tunnel is listening with
-   `lsof -nP -iTCP:"$BLOG_TUNNEL_PORT" -sTCP:LISTEN`. From the repository root, pipe the production Postgres variables
-   directly to Node. The script rewrites the connection URL to use the local tunnel and passes it to the sync as
-   `DATABASE_URL` in the child process environment.
-
-   ```sh
-   railway variables --service Postgres --project "$BLOG_RAILWAY_PROJECT" --environment production --json |
-     node -e '
-       const { readFileSync } = require("node:fs");
-       const { spawnSync } = require("node:child_process");
-       try {
-         const { DATABASE_URL } = JSON.parse(readFileSync(0, "utf8"));
-         const port = Number(process.argv[1]);
-         if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error();
-         const url = new URL(DATABASE_URL);
-         if (!["postgresql:", "postgres:"].includes(url.protocol)) throw new Error();
-         url.hostname = "127.0.0.1";
-         url.port = String(port);
-         const sync = spawnSync("pnpm", ["nx", "run", "web-site:blog-sync"], {
-           env: { ...process.env, DATABASE_URL: url.href },
-           stdio: ["ignore", "inherit", "inherit"],
-         });
-         process.exitCode = sync.status ?? 1;
-       } catch {
-         console.error("Could not prepare the production blog sync.");
-         process.exitCode = 1;
-       }
-     ' "$BLOG_TUNNEL_PORT"
-   ```
-
-4. Verify the affected posts and the blog listings in both languages, along with `/blog/rss.xml`,
-   `/es/blog/rss.xml`, and `/sitemap.xml`. To withdraw a translation, merge a change setting its status to `draft`,
-   run the sync again, and verify it has disappeared from the listings, feed, and sitemap and its direct URL is 404.
-5. Record the tunnel listener's PID from `lsof`, then press Ctrl+C in the tunnel terminal. Run the same `lsof`
-   command again. If the tunnel's child `ssh -N` process still owns the port, stop that PID with `kill <pid>`.
-   Confirm the recorded process has exited with `ps -p <pid> -o comm=` and recheck the port for listeners.
-
-## Security contact
-
-Renew `Expires` in `apps/web/site/public/.well-known/security.txt` before the last 30 days. Set an explicit UTC
-timestamp up to one year after renewal, verify the contact URL, and release the updated file. The site unit test
-fails once the remaining validity drops below 30 days.
-
 ## Private owner access
 
 Reuse the existing stack identity with a verified email. Set `AUTH_ORIGIN`, `AUTH_RP_ID`, `SESSION_SECRET`
