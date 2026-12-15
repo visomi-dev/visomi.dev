@@ -27,6 +27,7 @@ it('filters, orders, paginates and upserts posts in isolated PostgreSQL', async 
     bodyHtml: '<p>Synthetic body.</p>',
     status: 'published',
     publishedAt: new Date('2024-01-01T00:00:00Z'),
+    updatedAt: new Date('2023-12-31T00:00:00Z'),
   } as const;
   const entries: BlogPostInput[] = [
     { ...entry, slug: 'second', translationKey: 'second' },
@@ -88,10 +89,10 @@ it('filters, orders, paginates and upserts posts in isolated PostgreSQL', async 
     expect(draftTranslation).toBeUndefined();
     expect(futureTranslation).toBeUndefined();
     expect(publishedPaths).toEqual([
-      { locale: 'en', slug: 'first' },
-      { locale: 'en', slug: 'newest' },
-      { locale: 'en', slug: 'second' },
-      { locale: 'es', slug: 'primero' },
+      { locale: 'en', slug: 'first', modifiedAt: updated[0].updatedAt },
+      { locale: 'en', slug: 'newest', modifiedAt: new Date('2024-02-01T00:00:00Z') },
+      { locale: 'en', slug: 'second', modifiedAt: entry.publishedAt },
+      { locale: 'es', slug: 'primero', modifiedAt: entry.publishedAt },
     ]);
   } finally {
     await close().finally(() => fixture.stop());

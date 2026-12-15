@@ -83,11 +83,8 @@ apply to the pinned stack revision. The [historical inventory](stack-files.json)
 
 The product decision resolves the persistence scope of the architecture comparison. VIS-25
 tracks runtime acceptance evidence within that scope. The Firefox canvas failures reproduced
-on the destination baseline and the review branch. VIS-62 tracks effective Railway
-configuration and VIS-63 tracks fixture stability under contention. Synthetic migration and
-recovery evidence belongs to the existing [contact cutover runbook](contact-cutover.md).
-Operational release and rollback are tracked in VIS-26. VIS-80 separately tracks physical
-autofill for the owner verification control.
+on the destination baseline and the review branch. VIS-63 tracks fixture stability under
+contention. VIS-80 tracks physical autofill for the owner verification control.
 
 A fresh `pnpm nx run web-api:test --skip-nx-cache` on the PR implementation passed 345
 tests with the existing coverage thresholds. The contact suites included the read-only dry
@@ -106,21 +103,6 @@ mounts the installed Playwright package read-only. The setup still has a five-mi
 The first hosted run reached the administrative suite and retried a WebKit revocation test after
 its shared fixture returned HTTP 429 from the production auth limiter. Session synchronization
 now has a separate fixture per engine. The revocation assertions and auth limits are unchanged.
-
-## Railway deployment metadata
-
-The active deployment of `c4a30f1` has a resolved manifest that selects `Dockerfile`, uses the
-watch patterns in the root `railway.json`, and checks `/api/ready` with a 60-second timeout.
-Its effective pre-deploy command is `node libs/backend/shared/tools/database/migrate.mjs`.
-The manifest records no explicit pre-deploy timeout. The versioned TypeScript definition
-declares 120 seconds. The watch patterns and readiness path in the resolved manifest come from
-the repository file. The separately stored service settings report a shorter watch list.
-
-The service reports the expected names for its PostgreSQL, Redis and telemetry bindings.
-The read-only comparison covered deployment settings and variable names. Effective opt-in values
-and reference targets remain an operator check for VIS-62. Railway documents retirement of legacy
-Config as Code on December 1, 2026. Future source-trigger validation belongs to the approved
-release process. See the [Railway configuration reference](https://docs.railway.com/config-as-code/reference).
 
 ## Diagnostics and storage
 

@@ -48,10 +48,10 @@ for (const { locale, path, title, description, barrier } of [
 
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       'content',
-      /\/images\/seo\/(en|es)\/home\.png/,
+      new RegExp(`/images/seo/${locale}/stack\\.png`),
     );
 
-    await expect(main.locator('a[href="https://stack.visomi.dev"]')).toBeVisible();
+    await expect(main.locator(`a[href="https://stack.visomi.dev/${locale}/"]`)).toBeVisible();
 
     await expect(main.locator('a[href="https://github.com/visomi-dev/visomi-stack"]')).toBeVisible();
 

@@ -8,6 +8,14 @@ import { documentPolicy } from '@visomi-stack/web-backend-shared/lib/http/docume
 const MANY_TRAILING_SLASHES = /\/{2,}$/g;
 const WITH_FILE_EXT = /\/[^/]+\.\w+$/;
 const INTERNAL_PREFIXES = new Set(['/_', '/@', '/.', '//']);
+const REVALIDATED_ASSETS = new Set([
+  '/.well-known/security.txt',
+  '/apple-touch-icon.png',
+  '/favicon.ico',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/site.webmanifest',
+]);
 
 const isInternalPath = (path: string) => INTERNAL_PREFIXES.has(path.slice(0, 2));
 const hasFileExtension = (path: string) => WITH_FILE_EXT.test(path);
@@ -126,6 +134,8 @@ const servePrerenderedAsset = (folder: string, req: Request, res: Response, next
   if (isHtml) {
     res.setHeader('Content-Security-Policy', documentPolicy(readFileSync(normalizedPath, 'utf8')));
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
+  } else if (REVALIDATED_ASSETS.has(requestedPath)) {
+    res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
   } else {
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   }

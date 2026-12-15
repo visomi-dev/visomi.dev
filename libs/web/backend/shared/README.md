@@ -11,8 +11,8 @@ The owning runtime exports only allowlisted spans through the OTLP/HTTP protobuf
 exporter when the complete `OTEL_EXPORTER_OTLP_*` configuration names an
 authenticated private receiver. It fails startup on partial or invalid settings.
 The SDK uses explicit transport settings and has no global instrumentation or
-resource discovery. See the [receiver guide](../../../../.railway/README.md) for
-configuration, verification and rollback.
+resource discovery. The [Jaeger receiver configuration](../../../../.railway/jaeger.yaml)
+defines the OTLP receiver.
 
 `src/lib/http/` owns `HttpError`, `AuthHttpError`, `httpErrorHandler` and
 `securityHeaders`. Application factories compose these exports; they do not

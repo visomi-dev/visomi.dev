@@ -45,7 +45,6 @@
     "Read-only owner configuration/existing-account preflight without credential changes or delivery claims",
     "Railway watch selection for brand/shared-style-only changes with real gitignore semantics"
   ],
-  "releaseRunbook": "docs/migration/contact-cutover.md",
   "unitCases": 861,
   "brandingBrowserCases": 10,
   "parityNormalization": "VIS-34 restores only the approved home-link artwork/text in the comparison DOM; original reference PNGs/manifests are unchanged."

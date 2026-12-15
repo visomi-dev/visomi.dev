@@ -11,7 +11,7 @@ const { locale } = Astro.props;
 const content = stackContent[locale];
 ---
 
-<main class:list={[ui.container, 'mx-auto max-w-5xl px-6 pt-32 pb-16 lg:px-12']}>
+<main id="main-content" tabindex="-1" class:list={[ui.container, 'mx-auto max-w-5xl px-6 pt-32 pb-16 lg:px-12']}>
   <header class="mb-12 max-w-3xl space-y-5">
     <h1 class:list={[ui.heading, 'text-4xl font-semibold tracking-tight sm:text-5xl']}>Visomi Stack</h1>
 
@@ -23,7 +23,7 @@ const content = stackContent[locale];
       <li>
         <a
           class:list={[ui.link, 'inline-flex min-h-11 items-center underline underline-offset-4']}
-          href="https://stack.visomi.dev"
+          href={`https://stack.visomi.dev/${locale}/`}
         >
           {content.websiteLabel}
         </a>

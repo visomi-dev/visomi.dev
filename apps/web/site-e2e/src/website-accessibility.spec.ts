@@ -1,6 +1,50 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+for (const { prefix, label } of [
+  { prefix: '', label: 'Skip to content' },
+  { prefix: '/es', label: 'Saltar al contenido' },
+]) {
+  test(`keyboard skips to main content in ${label} before and after a client navigation`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    await page.goto(`${prefix}/`);
+
+    const skipLink = page.getByRole('link', { name: label, exact: true });
+    const main = page.getByRole('main');
+
+    async function activateSkipLink(path: string) {
+      await expect(skipLink).toHaveCSS('width', '1px');
+
+      await page.keyboard.press('Tab');
+
+      await expect(skipLink).toBeFocused();
+
+      await expect(skipLink).toHaveCSS('position', 'fixed');
+
+      await page.keyboard.press('Enter');
+
+      await expect(page).toHaveURL(`${path}#main-content`);
+
+      await expect(main).toBeFocused();
+    }
+
+    await activateSkipLink(`${prefix}/`);
+
+    await page.evaluate(() => {
+      document.addEventListener('astro:page-load', () => (document.body.dataset['skipTestSwapped'] = ''), {
+        once: true,
+      });
+    });
+
+    await page.locator(`#desktop-menu a[href="${prefix}/projects/"]`).click();
+
+    await expect(page.locator('body')).toHaveAttribute('data-skip-test-swapped', '');
+
+    await activateSkipLink(`${prefix}/projects/`);
+  });
+}
+
 for (const theme of ['light', 'dark']) {
   for (const width of [375, 1440]) {
     for (const locale of ['en', 'es']) {

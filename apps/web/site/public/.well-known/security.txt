@@ -1,0 +1,4 @@
+Contact: https://visomi.dev/contact/
+Expires: 2027-12-09T00:00:00Z
+Preferred-Languages: en, es
+Canonical: https://visomi.dev/.well-known/security.txt

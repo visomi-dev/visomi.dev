@@ -37,63 +37,37 @@ account-existence differences. Security changes report `notificationSent` when
 notification delivery is attempted after the committed change.
 
 Production cookies are secure, HttpOnly, host-only `__Host-visomi.sid`, with
-SameSite=Strict and path `/`. Loopback HTTP uses `visomi.sid`. Only configured
-proxy addresses may influence forwarded-protocol handling.
+SameSite=Strict and path `/`. Loopback HTTP uses `visomi.sid`. Forwarded protocol
+handling follows the configured proxy trust policy.
 
 ### Railway deployment
 
-The [Railway IaC migration](../../../.railway/README.md) models the existing
-production gateway, Postgres, Redis, Jaeger and their volumes. The gateway
-retains its private PostgreSQL and Redis references. Redis supports realtime
-transport when configured. Authentication sessions remain in PostgreSQL.
-Revalidate the proxy allowlist when ingress networking changes.
+The project runs on Railway. Its infrastructure is defined in
+[`.railway/railway.ts`](../../../.railway/railway.ts).
 
-The existing Railway environment holds the public HTTPS `AUTH_ORIGIN`,
-`AUTH_RP_ID`, `SESSION_SECRET` and SMTP settings. Google and TOTP remain
-optional and can be configured independently.
-
-The production image includes the existing SQL migrations and a separate command
-that uses the installed Drizzle ORM migrator, without development dependencies:
+The gateway applies pending migrations in a Railway pre-deploy step with
+`DATABASE_URL` set.
 
 ```sh
 node libs/backend/shared/tools/database/migrate.mjs
 ```
 
-Configure that command as the gateway's Railway pre-deploy command, with
-`DATABASE_URL` available. It applies pending migrations before the listener starts
-and exits nonzero with a controlled message on failure. Deploy an image containing
-the command before applying this setting. The local `backend-shared:db-migrate`
-target uses the same executable. Application imports and startup never migrate.
+Application imports and startup never run migrations.
 
-Before enabling the deployment, confirm any new database/storage charges and
-verify the ingress proxy configuration. Prefer verified proxy addresses/CIDRs in
-`AUTH_TRUST_PROXY`. Do not infer a stable allowlist from a single request.
+Prefer verified proxy addresses or CIDR ranges in `AUTH_TRUST_PROXY`. When the
+setting is unset, Express treats forwarded headers as untrusted.
 
-For a provider without stable ingress ranges, `AUTH_TRUST_PROXY=1-hop` explicitly
-selects Express's numeric single-hop policy. This is a deployment trust decision:
-every path to the listener must either pass through an ingress that **replaces**
-client-supplied `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`, or
-come from a trusted private caller. No raw TCP proxy may expose the listener.
-All services sharing that private environment must be trusted; the hop count
-does not authenticate the ingress or protect against a compromised private peer.
-Do not enable this mode on a directly reachable listener or with untrusted
-private services. Without an explicit setting, forwarded headers stay untrusted.
+`AUTH_TRUST_PROXY=1-hop` tells Express to trust the peer directly connected to
+the listener. Use this mode only when every external request passes through an
+ingress you trust to replace client-supplied `X-Forwarded-For`, `X-Forwarded-Host` and
+`X-Forwarded-Proto`. Direct access must be limited to trusted private callers,
+and raw TCP proxies must never expose the listener. Railway describes its
+forwarding headers in the [public networking specifications](https://docs.railway.com/networking/public-networking/specs-and-limits#technical-specifications).
 
-[Railway's edge specifications](https://docs.railway.com/networking/public-networking/specs-and-limits#technical-specifications)
-describe the rewritten headers. Its ingress socket addresses are not a stable
-allowlist; review the [provider's trust-boundary guidance](https://station.railway.com/questions/railway-https-ingress-stable-proxy-cid-a5975383)
-before selecting this mode. Secure, host-only session cookies and CSRF validation
-remain enabled. An HTTPS session response with a token but no cookie will fail
-the next mutation with `csrf_invalid`, before any password check.
-
-Check `/api/auth/session` and
-`/api/auth/providers` on the public origin, verify that the host-only secure cookie
-persists across requests, and verify SSR session state. A successful health check
-on `/api/` alone does not establish that authentication works.
-
-Email verification, password second-factor email and recovery still require an
-SMTP provider. Verify production delivery only with an authorized test recipient;
-isolated SMTP fixtures do not demonstrate real delivery.
+Check `/api/auth/session` and `/api/auth/providers` on the configured HTTPS
+origin. Verify that the secure, host-only session cookie persists across
+requests and that SSR reflects the session. Use an authorized test recipient
+to verify SMTP delivery.
 
 ## Identity and authorization
 

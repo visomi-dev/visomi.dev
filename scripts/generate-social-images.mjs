@@ -12,7 +12,18 @@ const SOCIAL_IMAGE_WIDTH = 1200;
 const SOCIAL_IMAGE_HEIGHT = 630;
 
 const locales = ['en', 'es'];
-const pages = ['home', 'journey', 'projects', 'resume', 'contact'];
+const livePages = ['stack', 'blog'];
+const pages = ['home', 'journey', 'projects', 'resume', 'contact', ...livePages];
+const selectedPages = process.argv.slice(2);
+const siteOrigin = new URL(process.env['SOCIAL_IMAGE_SITE_URL'] ?? 'http://127.0.0.1:4200');
+
+if (selectedPages.some((page) => !pages.includes(page))) {
+  throw new Error(`Choose from ${pages.join(', ')}`);
+}
+
+if (siteOrigin.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(siteOrigin.hostname)) {
+  throw new Error('Social images must use a local site');
+}
 
 const chromiumPathCandidates = ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome-stable'];
 
@@ -28,6 +39,41 @@ const findChromium = async () => {
   }
 
   throw new Error('Chromium not found');
+};
+
+const renderLivePreview = async (page, locale, route) => {
+  const path = `${locale === 'es' ? '/es' : ''}/${route}/`;
+  const response = await fetch(new URL(path, siteOrigin));
+
+  if (!response.ok) {
+    throw new Error(`${path} returned ${response.status}`);
+  }
+
+  const source = await response.text();
+  const html = await readFile(resolve(__dirname, 'social-image-preview.html'), 'utf8');
+  const isotype = await readFile(resolve(rootDir, 'assets/brand/isotype.svg'));
+
+  await page.setContent(html);
+
+  await page.evaluate(
+    ({ source, locale, logo }) => {
+      const head = new DOMParser().parseFromString(source, 'text/html').head;
+      const title = head.querySelector('title')?.textContent?.replace(/^visomi\.dev\s*\|\s*/, '');
+      const description = head.querySelector('meta[name="description"]')?.content;
+
+      if (!title || !description) {
+        throw new Error('Social image metadata is missing');
+      }
+
+      document.documentElement.lang = locale;
+      document.querySelector('h1').textContent = title;
+      document.querySelector('#description').textContent = description;
+      document.querySelector('img').src = logo;
+    },
+    { source, locale, logo: `data:image/svg+xml;base64,${isotype.toString('base64')}` },
+  );
+
+  await page.evaluate(() => document.querySelector('img').decode());
 };
 
 const generateImages = async () => {
@@ -51,10 +97,9 @@ const generateImages = async () => {
     let count = 0;
 
     for (const locale of locales) {
-      for (const page of pages) {
+      for (const page of selectedPages.length ? selectedPages : pages) {
         const previewDir = resolve(rootDir, 'apps', 'web', 'app', 'public', 'social-image-previews', locale);
         const previewPath = resolve(previewDir, `${page}.html`);
-        const html = await readFile(previewPath, 'utf8');
         const outDir = resolve(tmpDir, locale);
         const outPath = resolve(outDir, `${page}.png`);
         const publicDir = resolve(rootDir, 'apps', 'web', 'site', 'public', 'images', 'seo', locale);
@@ -73,7 +118,13 @@ const generateImages = async () => {
         try {
           await page2.setViewport({ deviceScaleFactor: 1, width: SOCIAL_IMAGE_WIDTH, height: SOCIAL_IMAGE_HEIGHT });
 
-          await page2.setContent(html, { waitUntil: 'networkidle0' });
+          if (livePages.includes(page)) {
+            await renderLivePreview(page2, locale, page);
+          } else {
+            const preview = await readFile(previewPath, 'utf8');
+
+            await page2.setContent(preview, { waitUntil: 'networkidle0' });
+          }
 
           await page2.screenshot({ path: outPath, type: 'png' });
         } finally {

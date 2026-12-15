@@ -27,7 +27,7 @@ it('produces RSS with escaped element text and attributes', () => {
 });
 
 it('produces a sitemap with escaped canonical URLs and removes characters disallowed in XML', () => {
-  const xml = buildSitemap([url + String.fromCodePoint(1)]);
+  const xml = buildSitemap([{ url: url + String.fromCodePoint(1) }]);
   const document = xmlParser.parseFromString(xml, 'application/xml');
 
   expect(document.querySelector('parsererror')).toBeNull();

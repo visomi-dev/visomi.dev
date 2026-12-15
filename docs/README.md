@@ -13,6 +13,5 @@ Documentation in this repository is organized by concern.
 ## Quick Links
 
 - `architecture/monolith-contact-architecture.md`
-- `architecture/turso-env.md`
 - `products/themis-task-system/01_prd.md`
 - `redesign/projects.md`

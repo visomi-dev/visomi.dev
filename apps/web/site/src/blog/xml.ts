@@ -52,9 +52,14 @@ export function buildRss(feed: {
 </rss>`;
 }
 
-export function buildSitemap(urls: string[]): string {
+export function buildSitemap(urls: { url: string; lastmod?: Date }[]): string {
+  const entries = urls.map(
+    ({ url, lastmod }) =>
+      `  <url><loc>${escapeXml(url)}</loc>${lastmod ? `<lastmod>${lastmod.toISOString()}</lastmod>` : ''}</url>`,
+  );
+
   return `${declaration}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((url) => `  <url><loc>${escapeXml(url)}</loc></url>`).join('\n')}
+${entries.join('\n')}
 </urlset>`;
 }

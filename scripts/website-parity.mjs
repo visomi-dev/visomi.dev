@@ -242,6 +242,10 @@ try {
 
             // VIS-91 removes the duplicate screen-reader string, keeping the localized button label.
             expected.text = expected.text.replace(' Toggle theme ', ' ');
+            // VIS-191 puts the visually hidden skip link first in the document's text and tab order.
+            const skipLink = locale === 'es' ? 'Saltar al contenido' : 'Skip to content';
+
+            expected.text = `${skipLink} ${expected.text}`;
             expected.title = `visomi.dev | ${pageTitles[locale][pageName]}`;
 
             // VIS-180 corrects Spanish spelling in the text captured by the migration baseline.

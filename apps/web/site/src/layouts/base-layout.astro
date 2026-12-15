@@ -1,17 +1,25 @@
 ---
+import { ClientRouter } from 'astro:transitions';
+
 import '../styles/global.css';
 
 import faviconUrl from '../../../../../assets/brand/favicon.svg?url';
 
-import type { Locale, PageId } from '../i18n/translations';
 import { getSeoImage } from '../content/seo-images';
-import { getPagePath, locales } from '../i18n/translations';
+import {
+  buildArticleStructuredData,
+  buildHomeStructuredData,
+  buildResumeStructuredData,
+  serializeStructuredData,
+  type ArticleMetadata,
+} from '../content/structured-data';
+import { getPagePath, locales, type Locale, type PageId } from '../i18n/translations';
 import ConsentNotice from '../components/consent-notice.astro';
 import Background from '../components/background.astro';
 import Footer from '../components/footer.astro';
 import Navbar from '../components/navbar.astro';
 import PageNavigationLoader from '../components/page-navigation-loader.astro';
-import { ClientRouter } from 'astro:transitions';
+import SkipLink from '../components/skip-link.astro';
 
 type Props = {
   locale: Locale;
@@ -20,12 +28,12 @@ type Props = {
   canonicalPath?: string;
   alternatePaths?: Partial<Record<Locale, string>>;
   rssPath?: string;
-  ogType?: 'website' | 'article';
+  article?: ArticleMetadata;
   noindex?: boolean;
   description: string;
 };
 
-const { locale, page, title, description, canonicalPath, rssPath, ogType = 'website', noindex } = Astro.props;
+const { locale, page, title, description, canonicalPath, rssPath, article, noindex } = Astro.props;
 const alternatePaths = Astro.props.alternatePaths ?? {
   en: getPagePath('en', page),
   es: getPagePath('es', page),
@@ -39,6 +47,21 @@ const seoImage = getSeoImage(page, locale);
 const socialImageUrl = new URL(seoImage.image, baseUrl).toString();
 const ContentElement = page === 'home' ? 'main' : 'div';
 const prefetchPages = ['home', 'journey', 'projects', 'resume', 'contact', 'blog'] as const;
+const ogLocales = { en: 'en_US', es: 'es_ES' };
+const alternateLocale = article && locales.find((item) => item !== locale && alternatePaths[item]);
+const structuredData = article
+  ? buildArticleStructuredData(locale, {
+      ...article,
+      headline: title,
+      description,
+      url: canonicalUrl,
+      image: socialImageUrl,
+    })
+  : page === 'home'
+    ? buildHomeStructuredData(locale, siteTitle, canonicalUrl)
+    : page === 'resume'
+      ? buildResumeStructuredData(locale)
+      : undefined;
 ---
 
 <!doctype html>
@@ -74,11 +97,21 @@ const prefetchPages = ['home', 'journey', 'projects', 'resume', 'contact', 'blog
 
     {noindex && <meta name="robots" content="noindex" />}
 
-    <meta property="og:type" content={ogType} />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
 
     <meta property="og:site_name" content={siteTitle} />
 
-    <meta property="og:locale" content={locale === 'es' ? 'es_ES' : 'en_US'} />
+    <meta property="og:locale" content={ogLocales[locale]} />
+
+    {alternateLocale && <meta property="og:locale:alternate" content={ogLocales[alternateLocale]} />}
+
+    {article && (
+      <>
+        <meta property="article:published_time" content={article.publishedAt.toISOString()} />
+
+        <meta property="article:modified_time" content={article.modifiedAt.toISOString()} />
+      </>
+    )}
 
     <meta property="og:title" content={documentTitle} />
 
@@ -118,6 +151,16 @@ const prefetchPages = ['home', 'journey', 'projects', 'resume', 'contact', 'blog
 
     <link rel="icon" type="image/svg+xml" href={faviconUrl} />
 
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico" />
+
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <link rel="manifest" href="/site.webmanifest" />
+
+    {structuredData && (
+      <script is:inline type="application/ld+json" set:html={serializeStructuredData(structuredData)} />
+    )}
+
     {prefetchPages.map((item) => (
       <link rel="prefetch" href={getPagePath(locale, item)} />
     ))}
@@ -130,6 +173,8 @@ const prefetchPages = ['home', 'journey', 'projects', 'resume', 'contact', 'blog
   </head>
 
   <body class="min-h-full">
+    <SkipLink locale={locale} />
+
     <PageNavigationLoader locale={locale} />
 
     <Background />
@@ -141,7 +186,11 @@ const prefetchPages = ['home', 'journey', 'projects', 'resume', 'contact', 'blog
       localePaths={alternatePaths}
     />
 
-    <ContentElement class="relative z-10 min-h-screen">
+    <ContentElement
+      class="relative z-10 min-h-screen"
+      id={page === 'home' ? 'main-content' : undefined}
+      tabindex={page === 'home' ? -1 : undefined}
+    >
       <slot />
     </ContentElement>
 

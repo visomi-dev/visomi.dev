@@ -370,7 +370,11 @@ const { resume } = getSiteContent(locale);
   }
 </style>
 
-<main class:list={[ui.container, 'resume-document min-h-screen-nav mt-20 grow px-6 pt-12 pb-24']}>
+<main
+  id="main-content"
+  tabindex="-1"
+  class:list={[ui.container, 'resume-document min-h-screen-nav mt-20 grow px-6 pt-12 pb-24']}
+>
   <div class="mx-auto max-w-5xl">
     {resume.pageLabel && (
       <div

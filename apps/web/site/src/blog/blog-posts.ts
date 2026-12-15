@@ -8,6 +8,7 @@ type BlogLocale = BlogPostInput['locale'];
 
 const publicPost = and(sql`${blogPosts.status} = 'published'`, lte(blogPosts.publishedAt, sql`now()`));
 const publishedAt = sql<Date>`${blogPosts.publishedAt}`.mapWith(blogPosts.publishedAt);
+const modifiedAt = sql<Date>`greatest(${blogPosts.updatedAt}, ${blogPosts.publishedAt})`.mapWith(blogPosts.updatedAt);
 const publicFields = {
   locale: blogPosts.locale,
   slug: blogPosts.slug,
@@ -32,7 +33,7 @@ export function listPublishedBlogPosts(
 
 export async function findPublishedBlogPost(database: Database, locale: BlogLocale, slug: string) {
   const [post] = await database
-    .select({ ...publicFields, bodyHtml: blogPosts.bodyHtml, translationKey: blogPosts.translationKey })
+    .select({ ...publicFields, modifiedAt, bodyHtml: blogPosts.bodyHtml, translationKey: blogPosts.translationKey })
     .from(blogPosts)
     .where(and(publicPost, eq(blogPosts.locale, locale), eq(blogPosts.slug, slug)));
 
@@ -50,7 +51,7 @@ export async function findPublishedBlogTranslation(database: Database, locale: B
 
 export function publishedBlogPaths(database: Database) {
   return database
-    .select({ locale: blogPosts.locale, slug: blogPosts.slug })
+    .select({ locale: blogPosts.locale, slug: blogPosts.slug, modifiedAt })
     .from(blogPosts)
     .where(publicPost)
     .orderBy(asc(blogPosts.locale), asc(blogPosts.slug));
