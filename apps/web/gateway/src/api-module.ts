@@ -23,6 +23,7 @@ export type EmbeddedAuthentication = {
   };
 };
 export type ApiModule = {
+  apiOperationRoutes: RequestHandler;
   createApp(options: {
     observability?: Observability;
     privateMetrics?: PrivateMetrics;
@@ -55,16 +56,14 @@ export function resolveApiModule(namespace: unknown): ApiModule {
     throw new Error('api_module_invalid');
   }
 
-  const candidate = 'default' in namespace ? namespace.default : namespace;
+  const candidate = ('default' in namespace ? namespace.default : namespace) as Partial<ApiModule> | null;
 
   if (
     !candidate ||
     typeof candidate !== 'object' ||
-    !('createApp' in candidate) ||
     typeof candidate.createApp !== 'function' ||
-    !('authConfig' in candidate) ||
+    typeof candidate.apiOperationRoutes !== 'function' ||
     typeof candidate.authConfig !== 'function' ||
-    !('createAuthentication' in candidate) ||
     typeof candidate.createAuthentication !== 'function'
   ) {
     throw new Error('api_module_invalid');

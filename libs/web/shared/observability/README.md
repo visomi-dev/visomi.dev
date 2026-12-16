@@ -81,4 +81,16 @@ browser persistence. The server emits approved
 histograms for configured metric readers; this change does not enable an external
 metric exporter or create a dashboard.
 
+## Feature activity
+
+`POST /telemetry/activity` uses the existing same-origin signed permit and
+a separate 120-request per minute process budget. GPC or DNT discards the POST
+with status 204. Accepted usage carries `kind: usage` and one event name
+(`site_opened`, `blog_opened`, `auth_opened`, `app_opened`, or
+`observability_opened`). The password flow carries `kind: flow`,
+`flow: signin_password`, an outcome (`success`, `error`, or `cancelled`),
+and an integer duration in milliseconds, up to one hour. Activity has no
+correlation token and produces independent `frontend.usage` or `frontend.flow`
+spans. The browser checks the same grant again before sending.
+
 Run `pnpm nx test web-shared-observability` for capture and transport tests.

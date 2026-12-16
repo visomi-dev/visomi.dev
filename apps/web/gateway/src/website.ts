@@ -3,6 +3,8 @@ import { extname, join, normalize } from 'node:path';
 
 import { type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 
+import type { HttpOperation } from '@visomi-stack/web-backend-shared/lib/observability/lib/http-operations';
+import { setHttpOperation } from '@visomi-stack/web-backend-shared/lib/observability/middleware/http';
 import { documentPolicy } from '@visomi-stack/web-backend-shared/lib/http/document-policy';
 
 const MANY_TRAILING_SLASHES = /\/{2,}$/g;
@@ -59,6 +61,7 @@ const redirectTrailingSlash = (req: Request, res: Response, next: NextFunction) 
   const collapsed = pathname.replace(MANY_TRAILING_SLASHES, '/');
 
   if (collapsed !== pathname) {
+    setHttpOperation(res, 'site.redirect');
     const status = req.method === 'GET' ? 301 : 308;
 
     res
@@ -70,6 +73,7 @@ const redirectTrailingSlash = (req: Request, res: Response, next: NextFunction) 
   }
 
   if (!collapsed.endsWith('/') && !hasFileExtension(collapsed)) {
+    setHttpOperation(res, 'site.redirect');
     const status = req.method === 'GET' ? 301 : 308;
 
     res
@@ -84,6 +88,72 @@ const redirectTrailingSlash = (req: Request, res: Response, next: NextFunction) 
 };
 
 const isPrerenderedHtml = (filePath: string) => /\.html?$/.test(filePath);
+
+function siteDocumentOperation(path: string): HttpOperation {
+  const page = path.replace(/^\/es(?=\/|$)/, '').replace(/\/$/, '');
+
+  switch (page) {
+    case '':
+      return 'site.home';
+    case '/journey':
+      return 'site.journey';
+    case '/projects':
+      return 'site.projects';
+    case '/resume':
+      return 'site.resume';
+    case '/stack':
+      return 'site.stack';
+    case '/privacy':
+      return 'site.privacy';
+    case '/contact':
+      return 'site.contact';
+    case '/blog':
+      return 'blog.index';
+    case '/blog/rss.xml':
+      return 'blog.feed';
+    default:
+      if (/^\/blog\/page\/\d+$/.test(page)) {
+        return 'blog.list';
+      }
+
+      return /^\/blog\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page) ? 'blog.article' : 'site.unmatched';
+  }
+}
+
+export function staticSiteOperation(path: string, file: string): HttpOperation {
+  if (path === '/sitemap.xml') {
+    return 'blog.sitemap';
+  }
+
+  return isPrerenderedHtml(file) ? siteDocumentOperation(path.replace(/\/index\.html?$/, '/')) : 'site.asset';
+}
+
+export function siteOperation(request: Request): HttpOperation {
+  if (request.method === 'POST') {
+    const action = request.url.slice(request.path.length + 1);
+
+    if (
+      request.path === '/_actions/contact' ||
+      (/^\/(?:es\/)?contact\/?$/.test(request.path) && new URLSearchParams(action).get('_action') === 'contact')
+    ) {
+      return 'contact.action.submit';
+    }
+  }
+
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return 'site.unmatched';
+  }
+
+  if (request.path === '/sitemap.xml') {
+    return 'blog.sitemap';
+  }
+
+  if (['/favicon.svg', '/robots.txt', '/_image'].includes(request.path)) {
+    return 'site.asset';
+  }
+
+  return siteDocumentOperation(request.path);
+}
 
 const buildWeakEtag = (mtimeMs: number, size: number) => `W/"${size.toString(36)}-${Math.floor(mtimeMs).toString(36)}"`;
 
@@ -123,6 +193,7 @@ const servePrerenderedAsset = (folder: string, req: Request, res: Response, next
   const etag = buildWeakEtag(stats.mtimeMs, stats.size);
   const isHtml = isPrerenderedHtml(normalizedPath);
 
+  setHttpOperation(res, staticSiteOperation(req.path, normalizedPath));
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'DENY');

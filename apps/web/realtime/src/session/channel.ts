@@ -1,10 +1,16 @@
 import type { Server, Socket } from 'socket.io';
 
+import type { realtimeObserver } from '../observability';
+
 import { reloadSocketSession } from './identity';
 
 export type ReadSessionUser = (serialized: unknown) => Promise<string | null>;
 
-export function attachSessionChannel(io: Server, readUser: ReadSessionUser) {
+export function attachSessionChannel(
+  io: Server,
+  readUser: ReadSessionUser,
+  observe: ReturnType<typeof realtimeObserver>,
+) {
   const sessions = io.of('/session');
 
   async function identify(socket: Socket) {
@@ -20,19 +26,13 @@ export function attachSessionChannel(io: Server, readUser: ReadSessionUser) {
   }
 
   async function isCurrent(socket: Socket): Promise<boolean> {
-    try {
-      const identity = await identify(socket);
+    const identity = await identify(socket);
 
-      return Boolean(
-        identity && identity.sessionId === socket.data.sessionId && identity.userId === socket.data.userId,
-      );
-    } catch {
-      return false;
-    }
+    return Boolean(identity && identity.sessionId === socket.data.sessionId && identity.userId === socket.data.userId);
   }
 
   sessions.use((socket, next) => {
-    void identify(socket).then(
+    void observe('realtime.session.subscribe', () => identify(socket), Boolean).then(
       (identity) => {
         if (!identity) {
           next(new Error('session_unavailable'));
@@ -57,17 +57,19 @@ export function attachSessionChannel(io: Server, readUser: ReadSessionUser) {
       }
 
       checking = true;
-      void isCurrent(socket).then((current) => {
-        checking = false;
+      void observe('realtime.session.check', () => isCurrent(socket), Boolean)
+        .catch(() => false)
+        .then((current) => {
+          checking = false;
 
-        if (socket.connected) {
-          ack(current);
+          if (socket.connected) {
+            ack(current);
 
-          if (!current) {
-            socket.disconnect();
+            if (!current) {
+              socket.disconnect();
+            }
           }
-        }
-      });
+        });
     });
   });
 
@@ -80,7 +82,7 @@ export function attachSessionChannel(io: Server, readUser: ReadSessionUser) {
           return;
         }
 
-        const current = await isCurrent(socket);
+        const current = await isCurrent(socket).catch(() => false);
 
         if (socket.connected) {
           if (current) {
@@ -94,7 +96,7 @@ export function attachSessionChannel(io: Server, readUser: ReadSessionUser) {
   }
 
   return {
-    notifySession: (sessionId: string) => notify(`session:${sessionId}`),
-    notifyUser: (userId: string) => notify(`user:${userId}`),
+    notifySession: (sessionId: string) => observe('realtime.session.notify', () => notify(`session:${sessionId}`)),
+    notifyUser: (userId: string) => observe('realtime.session.notify', () => notify(`user:${userId}`)),
   };
 }

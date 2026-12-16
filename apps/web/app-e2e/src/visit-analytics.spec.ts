@@ -274,12 +274,17 @@ for (const [source, index, thanks] of [
     });
 
     const nextPage = await context.newPage();
+    const observedActivity = nextPage.waitForResponse((response) => response.url().endsWith('/telemetry/activity'));
     const observedVisit = nextPage.waitForResponse((response) => response.url().endsWith('/telemetry/visits'));
 
     await nextPage.goto('/journey/?synthetic=visit#private');
 
     const visit = await observedVisit;
 
+    const activity = await observedActivity;
+
+    expect(activity.status()).toBe(202);
+    expect(activity.request().postDataJSON()).toEqual({ kind: 'usage', event: 'site_opened' });
     expect(visit.status()).toBe(204);
     expect(visit.request().postDataJSON()).toEqual({ page: 'journey', locale: 'en' });
 

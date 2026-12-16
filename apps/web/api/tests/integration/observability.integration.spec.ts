@@ -25,6 +25,8 @@ import type {
   ObservabilityOptions,
 } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
 
+import { apiOperationRoutes, createApp } from '../../src/app';
+
 const marker = 'SYNTHETIC_CUSTOMER_SECRET_8d51';
 let server: Server | undefined;
 let telemetry: Observability | undefined;
@@ -78,6 +80,73 @@ afterEach(async () => {
 });
 
 describe('HTTP observability integration', () => {
+  it('matches actual standalone contracts through authorization, validation, and HEAD', async () => {
+    const f = fixture();
+    const origin = await listen(createApp({ observability: f.telemetry, owner: { email: 'owner@example.test' } }));
+    const cases = [
+      ['GET', '/contact/session', 401, 'auth.owner.check', 'rejected', 'unauthenticated'],
+      ['GET', '/contact/submissions', 401, 'contact.list', 'rejected', 'unauthenticated'],
+      ['GET', '/contact/submissions/123456', 401, 'contact.detail', 'rejected', 'unauthenticated'],
+      ['POST', '/contact/submissions', 422, 'contact.submit', 'rejected', 'invalid_request'],
+      ['HEAD', '/health', 200, 'api.health', 'success', 'none'],
+      ['GET', '/ready', 503, 'api.ready', 'error', 'unavailable'],
+      ['GET', '/private/metrics', 401, 'observability.legacy_metrics', 'rejected', 'unauthenticated'],
+      ['GET', '/private/visits', 401, 'observability.visits.summary', 'rejected', 'unauthenticated'],
+    ] as const;
+
+    for (const [method, path, status] of cases) {
+      const response = await fetch(origin + path + '?private=' + marker, {
+        method,
+        headers: { 'content-type': 'application/json' },
+        ...(method === 'POST' ? { body: JSON.stringify({ email: marker + '@example.test' }) } : {}),
+      });
+
+      expect(response.status).toBe(status);
+
+      await response.text();
+    }
+
+    expect(f.spans.getFinishedSpans().map(({ name, attributes }) => ({ name, attributes }))).toEqual(
+      cases.map(([, , status, operation, outcome, category]) => ({
+        name: 'http.request',
+        attributes: {
+          'http.response.status_code': status,
+          operation,
+          feature: operation.split('.')[0],
+          outcome,
+          'error.category': category,
+        },
+      })),
+    );
+  });
+
+  it('keeps one span when the parent owns classification and authentication', async () => {
+    const f = fixture();
+    const gateway = express();
+
+    gateway.use(httpObservability(f.telemetry));
+    gateway.use('/api', apiOperationRoutes, createApp({ observability: f.telemetry, authMode: 'inherited' }));
+    const origin = await listen(gateway);
+    const response = await fetch(origin + '/api/openapi.json');
+
+    expect(response.status).toBe(200);
+
+    await response.json();
+
+    expect(f.spans.getFinishedSpans().map(({ name, attributes }) => ({ name, attributes }))).toEqual([
+      {
+        name: 'http.request',
+        attributes: {
+          operation: 'api.openapi',
+          feature: 'api',
+          outcome: 'success',
+          'error.category': 'none',
+          'http.response.status_code': 200,
+        },
+      },
+    ]);
+  });
+
   it('owns each completion once and re-enters the original context after an async boundary', async () => {
     const f = fixture();
     const app = express();

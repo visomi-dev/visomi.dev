@@ -41,6 +41,88 @@ afterEach(async () => {
 });
 
 describe('observability runtime', () => {
+  it('projects reviewed HTTP, realtime and job labels and discards labels from other families', async () => {
+    const f = fixture();
+    const http = f.telemetry.beginHttp();
+    const carrier = http.run(f.telemetry.captureJobContext);
+
+    http.finish('success', 202, 'social_images.page.enqueue');
+    f.telemetry.beginHttp().finish('aborted', undefined, 'contact.submit');
+    const realtime = f.telemetry.beginRealtime('realtime.session.check');
+
+    expect(realtime.run(f.telemetry.correlation)).toBeDefined();
+    realtime.finish('client_error', 403);
+    f.telemetry.beginRealtime('social_images.page.generate' as 'realtime.session.check').finish('success');
+    f.telemetry.beginHttp().finish('success', 200, 'realtime.session.check' as 'api.home');
+
+    await f.telemetry.runJob(carrier, async () => 1, 'social_images.page.generate');
+
+    await expect(
+      f.telemetry.runJob(
+        carrier,
+        async () => {
+          throw new Error(marker);
+        },
+        'social_images.page.generate',
+      ),
+    ).rejects.toThrow(marker);
+
+    const spans = f.spans.getFinishedSpans();
+
+    expect(spans.map(({ attributes }) => attributes)).toEqual([
+      {
+        operation: 'social_images.page.enqueue',
+        feature: 'social_images',
+        'error.category': 'none',
+        outcome: 'success',
+        'http.response.status_code': 202,
+      },
+      { operation: 'contact.submit', feature: 'contact', 'error.category': 'cancelled', outcome: 'cancelled' },
+      { operation: 'realtime.session.check', feature: 'realtime', 'error.category': 'forbidden', outcome: 'rejected' },
+      { operation: 'realtime.operation', outcome: 'success' },
+      { operation: 'http.request', outcome: 'success', 'http.response.status_code': 200 },
+      {
+        operation: 'social_images.page.generate',
+        feature: 'social_images',
+        'error.category': 'none',
+        outcome: 'success',
+      },
+      {
+        operation: 'social_images.page.generate',
+        feature: 'social_images',
+        'error.category': 'internal',
+        outcome: 'error',
+      },
+    ]);
+    expect(spans.slice(-2).map((span) => span.parentSpanContext?.spanId)).toEqual([carrier?.spanId, carrier?.spanId]);
+    expect(spans[1].status.code).toBe(0);
+  });
+
+  it('validates browser activity at the runtime boundary and preserves root spans after completion checks', async () => {
+    const f = fixture();
+    const { frontendActivity } = f.telemetry;
+    const http = f.telemetry.beginHttp();
+
+    http.run(() => {
+      frontendActivity({ kind: 'flow', flow: 'signin_password', outcome: 'success', durationMs: 35 });
+      frontendActivity({ kind: 'flow', flow: 'signin_password', outcome: 'error', durationMs: 42 });
+      frontendActivity({ kind: 'usage', event: marker as 'app_opened' });
+    });
+    http.finish('success', 202, 'observability.browser.activity');
+    const spans = f.spans.getFinishedSpans();
+
+    expect(spans.map(({ name, status, parentSpanContext }) => [name, status.code, parentSpanContext])).toEqual([
+      ['frontend.flow', 1, undefined],
+      ['frontend.flow', 2, undefined],
+      ['http.request', 1, undefined],
+    ]);
+
+    await f.telemetry.shutdown();
+
+    frontendActivity({ kind: 'usage', event: 'auth_opened' });
+    expect(f.spans.getFinishedSpans()).toHaveLength(0);
+  });
+
   it('records frontend histograms with fixed units without inflating HTTP/job measurements', async () => {
     const f = fixture();
     const { frontendPerformance } = f.telemetry;

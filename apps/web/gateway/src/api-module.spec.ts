@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadApi, resolveApiModule } from './api-module';
 
 function exports() {
-  return { createApp: vi.fn(), authConfig: vi.fn(), createAuthentication: vi.fn() };
+  return { apiOperationRoutes: vi.fn(), createApp: vi.fn(), authConfig: vi.fn(), createAuthentication: vi.fn() };
 }
 
 describe('compiled API contract', () => {
@@ -21,12 +21,18 @@ describe('compiled API contract', () => {
     expect(resolveApiModule({ default: api })).toBe(api);
   });
 
-  it.each([null, {}, { createApp: true }, { createApp: () => undefined }, { default: null }])(
-    'rejects incomplete compiled contracts with a controlled error',
-    (namespace) => {
-      expect(() => resolveApiModule(namespace)).toThrow('api_module_invalid');
-    },
-  );
+  it.each([
+    null,
+    {},
+    { createApp: true },
+    { createApp: () => undefined },
+    { ...exports(), apiOperationRoutes: true },
+    { ...exports(), authConfig: undefined },
+    { ...exports(), createAuthentication: undefined },
+    { default: null },
+  ])('rejects incomplete compiled contracts with a controlled error', (namespace) => {
+    expect(() => resolveApiModule(namespace)).toThrow('api_module_invalid');
+  });
 
   it.each([
     'file:///synthetic/api/main.js',

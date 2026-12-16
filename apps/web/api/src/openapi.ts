@@ -52,12 +52,14 @@ export const authContracts = [
   sessionsContracts.logout,
 ].map((contract) => ({ ...contract, path: `/auth${contract.path}` }));
 
+export const apiContracts = [homeContract, documentationContract, ...authContracts, ...contactContracts];
+
 export function createOpenApiDocument(basePath = '/') {
   return createApiDocument({
     title: 'visomi.dev API',
     version: '0.1.0',
     basePath,
-    contracts: [homeContract, documentationContract, ...authContracts, ...contactContracts],
+    contracts: apiContracts,
     components: {
       securitySchemes: {
         sessionCookie: {

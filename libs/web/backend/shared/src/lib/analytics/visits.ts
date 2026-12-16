@@ -5,6 +5,8 @@ import { z } from 'zod';
 
 import type { VisitCount, VisitPeriod, VisitSummary } from '@visomi-stack/web-shared-observability/lib/visits';
 
+import { blocksAutomaticSharing } from './privacy-signal';
+
 const utcDay = "(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date";
 const retentionDays = 90;
 const unavailable = { state: 'unavailable' } as const;
@@ -35,7 +37,7 @@ export function createVisitAnalytics(options: {
   router.post(
     '/',
     (request, response, next) => {
-      if (!enabled || request.get('sec-gpc') === '1' || request.get('dnt') === '1') {
+      if (!enabled || blocksAutomaticSharing(request)) {
         response.sendStatus(204);
       } else if (!pool) {
         response.sendStatus(503);

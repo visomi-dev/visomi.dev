@@ -9,7 +9,12 @@ it.each([false, true])(
   'passes only trusted client identity to Astro contact throttling (proxy=%s)',
   async (trusted) => {
     const app = createGatewayApp({
-      api: { createApp: () => express(), authConfig: () => ({}), createAuthentication: () => ({ middleware: [] }) },
+      api: {
+        apiOperationRoutes: (_request, _response, next) => next(),
+        createApp: () => express(),
+        authConfig: () => ({}),
+        createAuthentication: () => ({ middleware: [] }),
+      },
       site: {
         clientDirectory: '/synthetic/absent-site',
         handler: (request, response) => response.json({ address: request.headers['x-forwarded-for'] }),

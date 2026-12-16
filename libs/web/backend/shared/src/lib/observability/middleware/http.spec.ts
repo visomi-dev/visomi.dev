@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Observability } from '../lib/observability';
 
-import { httpObservability, operationalErrorHandler } from './http';
+import { httpObservability, operationalErrorHandler, setHttpOperation } from './http';
 
 function fixture(statusCode = 200, writableFinished = true) {
   const finish = vi.fn();
@@ -43,7 +43,7 @@ describe('HTTP observability adapter', () => {
     f.response.emit(finished ? 'finish' : 'close');
     f.response.emit('close');
     f.response.emit('finish');
-    expect(f.finish).toHaveBeenCalledExactlyOnceWith(outcome, status);
+    expect(f.finish).toHaveBeenCalledExactlyOnceWith(outcome, finished ? status : undefined, undefined);
     expect(f.response.listenerCount('finish')).toBe(0);
     expect(f.response.listenerCount('close')).toBe(0);
   });
@@ -52,12 +52,15 @@ describe('HTTP observability adapter', () => {
     const f = fixture();
 
     f.invoke();
+    setHttpOperation(f.response as unknown as Response, 'api.unmatched');
     f.invoke();
+    setHttpOperation(f.response as unknown as Response, 'contact.detail');
+    setHttpOperation(f.response as unknown as Response, 'contact.synthetic-secret' as 'contact.detail');
     f.response.emit('finish');
     expect(f.beginHttp).toHaveBeenCalledOnce();
     expect(f.run).toHaveBeenCalledTimes(2);
     expect(f.next).toHaveBeenCalledTimes(2);
-    expect(f.finish).toHaveBeenCalledOnce();
+    expect(f.finish).toHaveBeenCalledExactlyOnceWith('success', 200, 'contact.detail');
     expect(f.response.setHeader).toHaveBeenCalledOnce();
   });
 

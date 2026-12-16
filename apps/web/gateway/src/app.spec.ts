@@ -42,7 +42,12 @@ function dispatch(
 }
 
 function apiFixture(handler: RequestHandler = (request, response) => response.json({ path: request.path })) {
-  return { createApp: vi.fn(() => handler), authConfig: vi.fn(), createAuthentication: vi.fn() } satisfies ApiModule;
+  return {
+    apiOperationRoutes: (_request, _response, next) => next(),
+    createApp: vi.fn(() => handler),
+    authConfig: vi.fn(),
+    createAuthentication: vi.fn(),
+  } satisfies ApiModule;
 }
 
 describe('gateway composition', () => {

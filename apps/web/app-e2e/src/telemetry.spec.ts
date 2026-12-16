@@ -526,6 +526,8 @@ for (const [setting, value] of [
       }
     });
 
+    await page.goto('/es/');
+
     await page.goto('/es/privacy/');
 
     await expect(page.getByRole('button', { name: 'Compartir', exact: true })).toBeDisabled();

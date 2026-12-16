@@ -17,7 +17,7 @@ const boundary = vi.hoisted(() => ({
   },
   observability: { event: vi.fn(), shutdown: vi.fn() },
   database: { db: {}, pool: { query: vi.fn() }, close: vi.fn() },
-  api: { authConfig: vi.fn(), createAuthentication: vi.fn(), createApp: vi.fn() },
+  api: { apiOperationRoutes: vi.fn(), authConfig: vi.fn(), createAuthentication: vi.fn(), createApp: vi.fn() },
   auth: { middleware: [] },
   initialize: vi.fn(),
   createDatabase: vi.fn(),

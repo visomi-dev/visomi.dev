@@ -111,7 +111,7 @@ describe('gateway executable ownership', () => {
     await start();
 
     expect(boundary.loadRealtime.mock.calls[0][0].pathname).toMatch(/\/realtime\/app.js$/);
-    expect(boundary.attachRealtime).toHaveBeenCalledWith(boundary.server, approvals);
+    expect(boundary.attachRealtime).toHaveBeenCalledWith(boundary.server, approvals, boundary.observability);
     expect(boundary.attachRealtime.mock.invocationCallOrder[0]).toBeLessThan(
       boundary.server.listen.mock.invocationCallOrder[0],
     );

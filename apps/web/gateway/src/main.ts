@@ -225,7 +225,7 @@ async function bootstrap() {
   });
 
   if (process.env['DISABLE_WORKER'] !== 'true') {
-    socialImages = createSocialImageRuntime();
+    socialImages = createSocialImageRuntime(observability);
     worker = spawn(process.execPath, [fileURLToPath(new URL('../../worker/main.js', import.meta.url))], {
       env: process.env,
       stdio: 'inherit',
@@ -271,7 +271,7 @@ async function bootstrap() {
       return;
     }
 
-    realtime = module.attachRealtimeServer(server, auth.realtime);
+    realtime = module.attachRealtimeServer(server, auth.realtime, observability);
 
     await subscribeRealtime(realtimeTransport, realtime);
   }

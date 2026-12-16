@@ -1,3 +1,10 @@
+import {
+  browserActivityApplication,
+  isBrowserActivity,
+  maximumActivityDurationMs,
+  type BrowserActivity,
+  type BrowserActivityOutcome,
+} from './activity';
 import type * as ImportedPerformance from './performance';
 import type { BrowserConsent } from './consent';
 import type {
@@ -81,7 +88,13 @@ export function createBrowserReporter(
   const performanceScreen = browserScreen(browser.location.pathname);
   const performanceAllowed = () => !stopped && !!documentPermit && consent.permit() === documentPermit;
 
+  let activityGrant: { permit: string; controller: AbortController } | undefined;
   const unsubscribe = consent.subscribe(() => {
+    if (activityGrant && consent.permit() !== activityGrant.permit) {
+      activityGrant.controller.abort();
+      activityGrant = undefined;
+    }
+
     if (!performanceAllowed()) {
       documentPermit = undefined;
       performanceRuntime?.stop();
@@ -167,6 +180,71 @@ export function createBrowserReporter(
     } catch {
       // Configuration errors never produce further telemetry.
     }
+  }
+
+  async function sendActivity(activity: BrowserActivity, permit = consent.permit()): Promise<void> {
+    if (
+      stopped ||
+      !permit ||
+      permit !== consent.permit() ||
+      !isBrowserActivity(activity) ||
+      browserActivityApplication(activity) !== application
+    ) {
+      return;
+    }
+
+    if (activityGrant?.permit !== permit) {
+      activityGrant?.controller.abort();
+      activityGrant = { permit, controller: new AbortController() };
+    }
+
+    const { signal } = activityGrant.controller;
+    const body = JSON.stringify(activity);
+    let cancel!: () => void;
+    const withdrawn = new Promise<undefined>((resolve) => {
+      cancel = () => resolve(undefined);
+      signal.addEventListener('abort', cancel, { once: true });
+    });
+
+    try {
+      // Keep the permit GET shared with errors and performance, which may still need it after withdrawal.
+      const config = await Promise.race([currentConfiguration(), withdrawn]);
+
+      if (!config || signal.aborted || consent.permit() !== permit) {
+        return;
+      }
+
+      await transport(browser.location.origin + '/telemetry/activity', {
+        ...telemetryPost,
+        headers: { 'content-type': 'application/json', 'x-browser-telemetry': config.token },
+        body,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
+      });
+    } catch {
+      // Consent withdrawal and transport failures discard the activity.
+    } finally {
+      signal.removeEventListener('abort', cancel);
+    }
+  }
+
+  function passwordSignInTimer(): (outcome: BrowserActivityOutcome) => void {
+    const permit = consent.permit();
+    const started = performance.now();
+    let finished = false;
+
+    return (outcome) => {
+      if (finished) {
+        return;
+      }
+
+      finished = true;
+
+      if (permit) {
+        const durationMs = Math.min(maximumActivityDurationMs, Math.max(0, Math.round(performance.now() - started)));
+
+        void sendActivity({ kind: 'flow', flow: 'signin_password', outcome, durationMs }, permit);
+      }
+    };
   }
 
   async function send(
@@ -309,6 +387,8 @@ export function createBrowserReporter(
     subscribePending: pending.subscribe,
     discard: pending.discard,
     sendCaptured,
+    sendActivity,
+    passwordSignInTimer,
     remember: pending.add,
     async sendPending(report: BrowserErrorReport): Promise<boolean> {
       const allowed = () => pending.has(report);
@@ -360,6 +440,7 @@ export function createBrowserReporter(
       stopped = true;
       unsubscribe();
       pending.clear();
+      activityGrant?.controller.abort();
       performanceRuntime?.stop();
 
       if (options.globalErrors !== false) {

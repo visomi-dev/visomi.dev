@@ -10,7 +10,15 @@ import express, {
 import { otlpReceiver } from '@visomi-stack/web-backend-shared/lib/observability/lib/otlp';
 import { HttpError } from '@visomi-stack/web-backend-shared/lib/http/http-error';
 import type { createBrowserTelemetry } from '@visomi-stack/web-backend-shared/lib/observability/browser/intake';
-import { httpObservability } from '@visomi-stack/web-backend-shared/lib/observability/middleware/http';
+import {
+  browserOperationRoutes,
+  applicationOperation,
+  operationRoutes,
+} from '@visomi-stack/web-backend-shared/lib/observability/middleware/operation-routes';
+import {
+  httpObservability,
+  setHttpOperation,
+} from '@visomi-stack/web-backend-shared/lib/observability/middleware/http';
 import { securityHeaders } from '@visomi-stack/web-backend-shared/lib/http/security-headers';
 import type { Observability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
 import {
@@ -24,7 +32,13 @@ import type { ApiModule, EmbeddedAuthentication } from './api-module';
 import type { SiteModule } from './site-module';
 import type { ApplicationModule } from './application-module';
 import { pageErrors } from './page-errors';
-import { websiteAssets, redirectTrailingSlash } from './website';
+import { websiteAssets, redirectTrailingSlash, siteOperation, staticSiteOperation } from './website';
+
+const gatewayOperations = operationRoutes([
+  ['GET', '/healthz', 'api.gateway.health'],
+  ['GET', '/telemetry/visits/config', 'observability.visits.config'],
+  ['POST', '/telemetry/visits', 'observability.visits.record'],
+]);
 
 export function createGatewayApp(options: {
   api: ApiModule;
@@ -59,7 +73,15 @@ export function createGatewayApp(options: {
   }
 
   if (options.observability) {
-    app.use(httpObservability(options.observability));
+    app.use(httpObservability(options.observability), (request, response, next) => {
+      setHttpOperation(
+        response,
+        /^\/app(?:\/|$)/i.test(request.path) ? applicationOperation(request.path) : 'site.unmatched',
+      );
+      next();
+    });
+    app.use('/api', options.api.apiOperationRoutes);
+    app.use(browserOperationRoutes, gatewayOperations);
   }
 
   if ((options.helmetMode ?? 'managed') === 'managed') {
@@ -91,6 +113,10 @@ export function createGatewayApp(options: {
     }
 
     if (/\/system-errors(?:\/|$)/.test(path)) {
+      if (!/^\/(?:api|app|telemetry)(?:\/|$)/i.test(request.path)) {
+        setHttpOperation(response, 'site.error_page');
+      }
+
       return errors(new HttpError(404, 'not_found'), request, response, next);
     }
 
@@ -191,7 +217,14 @@ export function createGatewayApp(options: {
 
   if (site) {
     app.use(websiteAssets(site.clientDirectory));
-    app.use(serveStatic(site.clientDirectory, { index: false, redirect: false }));
+    app.use(
+      serveStatic(site.clientDirectory, {
+        index: false,
+        redirect: false,
+        setHeaders: (response, file) =>
+          setHttpOperation(response, staticSiteOperation((response.req as Request).path, file)),
+      }),
+    );
     app.use(redirectTrailingSlash);
     app.use((request, response, next) => {
       // Astro's own render fallback can run outside the website middleware.
@@ -201,7 +234,15 @@ export function createGatewayApp(options: {
       request.headers['x-forwarded-for'] = request.ip;
       next();
     });
-    app.use((request, response, next) => site.handler(request, response, next, { database: options.database ?? null }));
+    app.use((request, response, next) => {
+      const operation = siteOperation(request);
+
+      if (operation !== 'site.unmatched') {
+        setHttpOperation(response, operation);
+      }
+
+      return site.handler(request, response, next, { database: options.database ?? null });
+    });
   }
 
   app.use((request, response, next) => errors(new HttpError(404, 'not_found'), request, response, next));

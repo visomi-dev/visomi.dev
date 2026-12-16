@@ -10,6 +10,8 @@ import {
 import { HttpError } from '@visomi-stack/web-backend-shared/lib/http/http-error';
 import { httpErrorHandler } from '@visomi-stack/web-backend-shared/lib/http/http-error-handler';
 import { httpObservability } from '@visomi-stack/web-backend-shared/lib/observability/middleware/http';
+import { operationRoutes } from '@visomi-stack/web-backend-shared/lib/observability/middleware/operation-routes';
+import { httpOperations } from '@visomi-stack/web-backend-shared/lib/observability/lib/http-operations';
 import { routes } from '@visomi-stack/web-backend-shared/lib/http/contracts';
 import { securityHeaders } from '@visomi-stack/web-backend-shared/lib/http/security-headers';
 import type { VisitAnalytics } from '@visomi-stack/web-backend-shared/lib/analytics/visits';
@@ -20,12 +22,25 @@ import { createContactRouter } from './contact/router';
 import { createContactRepository, type ContactRepository } from './contact/repository';
 import { requireOwner, type OwnerConfig } from './contact/owner';
 import type { AuthRuntime } from './auth/runtime';
-import { createOpenApiDocument, documentationContract, homeContract } from './openapi';
+import { apiContracts, createOpenApiDocument, documentationContract, homeContract } from './openapi';
 
 export { createAuthentication } from './auth/runtime';
 export { anonymous } from './auth/shared/authorization';
 export type { AuthorizationContext, AuthorizationPolicy, AuthorizationRequirement } from './auth/shared/authorization';
 export { authConfig } from './auth/shared/config';
+
+export const apiOperationRoutes = operationRoutes(
+  [
+    ...apiContracts.map(
+      ({ method, path, operationId }) => [method.toUpperCase(), path, httpOperations[operationId]] as const,
+    ),
+    ['GET', '/health', 'api.health'],
+    ['GET', '/ready', 'api.ready'],
+    ['GET', '/private/metrics', 'observability.legacy_metrics'],
+    ['GET', '/private/visits', 'observability.visits.summary'],
+  ],
+  'api.unmatched',
+);
 
 export type AppOptions = {
   observability?: Observability;
@@ -62,6 +77,10 @@ export function createApp(options: AppOptions = {}) {
 
   if (observability) {
     app.use(httpObservability(observability));
+
+    if (options.authMode !== 'inherited') {
+      app.use(apiOperationRoutes);
+    }
   }
 
   if ((options.helmetMode ?? 'managed') === 'managed') {
