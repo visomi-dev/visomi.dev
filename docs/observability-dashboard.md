@@ -13,10 +13,17 @@ charts and operation table. Browser error reports follow the time window.
 The backend charts show volume, failure rate, and latency across 12 UTC
 buckets. A bucket includes its start time. The next bucket owns the boundary,
 and the last bucket includes the end of the window. Latency is nearest-rank
-p50 and p95 in milliseconds. Failures include rejected and errored operations.
-The rate divides failures by all returned operations, including cancellations.
+p50 and p95 in milliseconds. The **Not found** column counts HTTP 404s from
+reviewed website and blog documents (including the feed and sitemap), app and
+owner sign-in renders, and the `site.unmatched` and `app.unmatched` routes.
+Page misses contribute to volume and latency. The failure rate divides rejected
+and errored operations by the number of returned operations, excluding page
+misses from both counts and including cancellations in the denominator.
+API 404s, other rejections, and 5xx responses still count as failures.
+Page misses are omitted before applying the Recent failures limit.
 Expand a chart’s data table to read individual bucket values. Empty buckets
-show zero volume and use a dash for rate and latency.
+show zero volume and use a dash for rate and latency. Operations and buckets
+containing only page misses show a dash for the rate.
 
 Each of the six Jaeger searches returns up to 100 traces for its service,
 span name, time window, and applicable attribute filters. A trace can appear
@@ -47,6 +54,10 @@ The API applies the owner policy before querying and sets
 `Cache-Control: private, no-store` and `Vary: Cookie`. The browser requests
 the snapshot after rendering. Angular’s SSR response and hydration cache
 contain no snapshot data.
+
+`notFound` reports the page-miss count in backend operation groups and feature
+buckets. Browser usage groups always report zero. The numeric `failureRate`
+is zero when its denominator is zero.
 
 The API runs six fixed searches. It searches `web-gateway` for
 `http.request`, `realtime.operation`, `frontend.usage`, `frontend.flow`, and

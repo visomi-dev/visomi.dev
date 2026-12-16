@@ -7,11 +7,14 @@ const privateMarker = 'SYNTHETIC_PRIVATE_ATTRIBUTE';
 const operation = 'observability.example';
 const operationFeatures = new Map([
   [operation, 'observability'],
+  ['api.unmatched', 'api'],
   ['auth.session.read', 'auth'],
+  ['site.home', 'site'],
   ['social_images.page.generate', 'social_images'],
 ] as const);
 const featureForOperation = (value: unknown) =>
   typeof value === 'string' ? [...operationFeatures].find(([name]) => name === value)?.[1] : undefined;
+const catalog = { featureForOperation, isPublicPageOperation: (name: string) => name === 'site.home' };
 const attribute = (key: string, value: string | number) => ({
   key,
   value: typeof value === 'number' ? { intValue: String(value) } : { stringValue: value },
@@ -49,7 +52,7 @@ describe('Jaeger v3 trace aggregation', () => {
       ),
     );
 
-    const { backend } = aggregateTraces(checked(fixture, fixture), featureForOperation, { start: 0, end: 24_000 });
+    const { backend } = aggregateTraces(checked(fixture, fixture), catalog, { start: 0, end: 24_000 });
 
     expect(backend).toMatchObject({
       groups: [
@@ -70,6 +73,40 @@ describe('Jaeger v3 trace aggregation', () => {
         { key: 'operation observability.example', feature: 'observability', outcome: 'rejected', traceId, at: 19_000 },
       ],
     });
+  });
+
+  it('excludes page misses from both sides of the rate while retaining volume and latency', () => {
+    const request = (id: number, operation: string, outcome: string, ...attributes: ReturnType<typeof attribute>[]) =>
+      span(id, 'http.request', id, [attribute('operation', operation), attribute('outcome', outcome), ...attributes]);
+    const fixture = envelope([
+      request(2, 'site.home', 'rejected', attribute('http.response.status_code', 404)),
+      request(
+        3,
+        'site.home',
+        'error',
+        attribute('http.response.status_code', 500),
+        attribute('error.category', 'not_found'),
+      ),
+      request(4, 'site.home', 'success', attribute('http.response.status_code', 200)),
+      request(6, 'site.home', 'rejected', attribute('error.category', 'not_found')),
+      request(7, 'site.home', 'rejected', attribute('http.status_code', 404)),
+      request(8, 'api.unmatched', 'rejected', attribute('http.response.status_code', 404)),
+      request(9, 'site.home', 'rejected', attribute('http.response.status_code', 403)),
+    ]);
+
+    const { backend } = aggregateTraces(checked(fixture), catalog, { start: 0, end: 24_000 });
+
+    expect(backend.groups).toMatchObject([
+      { name: 'api.unmatched', count: 1, failed: 1, notFound: 0, failureRate: 1 },
+      { name: 'site.home', count: 6, failed: 2, notFound: 3, failureRate: 2 / 3, p50: 4, p95: 9 },
+    ]);
+    expect(backend.series[1].buckets[1]).toMatchObject({ count: 2, failed: 1, notFound: 1, failureRate: 1, p50: 2 });
+    expect(backend.series[1].buckets[3]).toMatchObject({ count: 2, failed: 0, notFound: 2, failureRate: 0, p95: 7 });
+    expect(backend.failures).toEqual([
+      { key: 'operation site.home', feature: 'site', outcome: 'rejected', traceId, at: 9_000 },
+      { key: 'operation api.unmatched', feature: 'api', outcome: 'rejected', traceId, at: 8_000 },
+      { key: 'operation site.home', feature: 'site', outcome: 'error', traceId, at: 3_000 },
+    ]);
   });
 
   it('uses the reported browser duration, and drops private or malformed names, IDs and times', () => {
@@ -98,7 +135,7 @@ describe('Jaeger v3 trace aggregation', () => {
           span(6, 'frontend.usage', 1, [attribute('event', 'auth_opened')]),
         ]),
       ),
-      featureForOperation,
+      catalog,
       { start: 1_000, end: 6_000 },
     );
 
@@ -133,7 +170,7 @@ describe('Jaeger v3 trace aggregation', () => {
       span(7, 'frontend.usage', 1, [attribute('event', 'observability_opened')]),
       span(8, 'frontend.usage', 1, [attribute('event', privateMarker)]),
     ]);
-    const selected = aggregateTraces(checked(fixture), featureForOperation, {
+    const selected = aggregateTraces(checked(fixture), catalog, {
       start: 1_000,
       end: 25_000,
       feature: 'observability',
@@ -151,7 +188,7 @@ describe('Jaeger v3 trace aggregation', () => {
     expect(selected.usage.groups).toMatchObject([{ kind: 'event', name: 'observability_opened', count: 1 }]);
     expect(JSON.stringify(selected)).not.toContain(privateMarker);
 
-    const grouped = aggregateTraces(checked(fixture), featureForOperation, { start: 1_000, end: 25_000 });
+    const grouped = aggregateTraces(checked(fixture), catalog, { start: 1_000, end: 25_000 });
 
     expect(grouped.backend.series.map(({ feature }) => feature)).toEqual(['auth', 'observability']);
   });
@@ -184,7 +221,7 @@ describe('Jaeger v3 trace aggregation', () => {
       ...matchingSpans([gateway, worker], { service: 'web-gateway', operation: 'frontend.error' }),
       ...matchingSpans([gateway, worker], { service: 'worker', operation: 'job.execute' }),
     ];
-    const result = aggregateTraces(spans, featureForOperation, { start: 0, end: 24_000 });
+    const result = aggregateTraces(spans, catalog, { start: 0, end: 24_000 });
 
     expect(result.backend.groups).toMatchObject([{ name: 'social_images.page.generate', count: 1, p95: 10 }]);
     expect(result.browserErrors).toEqual([
@@ -217,7 +254,7 @@ describe('Jaeger v3 trace aggregation', () => {
     ];
     const event = (id: number) => span(id, 'frontend.error', 1, attributes);
     const fixture = envelope([...Array.from({ length: 51 }, (_, index) => event(index + 1)), event(51)]);
-    const result = aggregateTraces(checked(fixture), featureForOperation, { start: 0, end: 52_000 });
+    const result = aggregateTraces(checked(fixture), catalog, { start: 0, end: 52_000 });
 
     expect(result.browserErrors).toHaveLength(50);
     expect(result.browserErrors[0]?.at).toBe(51_000);

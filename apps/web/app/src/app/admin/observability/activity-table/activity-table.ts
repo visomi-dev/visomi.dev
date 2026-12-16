@@ -17,6 +17,7 @@ import { Text } from '../../../ui/typography/text';
 export class ActivityTable {
   readonly groups = input.required<readonly TelemetryGroup[]>();
   readonly heading = input.required<string>();
+  readonly showNotFound = input(false);
 
   readonly labels = input.required<Readonly<Record<TelemetryFeature, string>>>();
 

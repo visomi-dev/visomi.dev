@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { featureForOperation, isHttpOperation, isJobOperation, isRealtimeOperation } from './http-operations';
+import {
+  featureForOperation,
+  isHttpOperation,
+  isJobOperation,
+  isPublicPageOperation,
+  isRealtimeOperation,
+} from './http-operations';
 import {
   environment,
   errorCode,
@@ -125,6 +131,51 @@ describe('operation error categories', () => {
 });
 
 describe('reviewed operations', () => {
+  it('recognizes only reviewed page, render, and unmatched operations as public pages', () => {
+    for (const operation of [
+      'app.contact.render',
+      'app.contacts.render',
+      'app.observability.render',
+      'app.visits.render',
+      'app.unmatched',
+      'auth.owner.render',
+      'blog.article',
+      'blog.feed',
+      'blog.index',
+      'blog.list',
+      'blog.sitemap',
+      'site.contact',
+      'site.error_page',
+      'site.home',
+      'site.journey',
+      'site.privacy',
+      'site.projects',
+      'site.resume',
+      'site.stack',
+      'site.unmatched',
+    ]) {
+      expect(isPublicPageOperation(operation), operation).toBe(true);
+    }
+
+    for (const operation of [
+      'api.unmatched',
+      'app.asset',
+      'app.unknown.render',
+      'auth.owner.check',
+      'blog.unknown',
+      'contact.action.submit',
+      'contact.detail',
+      'observability.snapshot',
+      'realtime.health',
+      'site.asset',
+      'site.redirect',
+      'site.unknown',
+      'social_images.run.read',
+    ]) {
+      expect(isPublicPageOperation(operation), operation).toBe(false);
+    }
+  });
+
   it('requires exact membership and restricts labels to their span kind', () => {
     expect(isHttpOperation('contact.submit')).toBe(true);
     expect(isHttpOperation('social_images.page.generate')).toBe(false);

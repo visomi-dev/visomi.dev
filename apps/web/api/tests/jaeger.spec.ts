@@ -125,6 +125,64 @@ describe('private Jaeger query', () => {
     }
   });
 
+  it('keeps a contact 500 and an API 404 visible after a newer burst of page 404s', async () => {
+    const start = Date.now() - 1_000;
+    const trace = syntheticJaegerTrace('http.request', start);
+    const [scope] = trace.result.resourceSpans[0].scopeSpans;
+    const [request] = scope.spans;
+    const response = (index: number, operation: string, status: number, outcome: string) => ({
+      ...request,
+      traceId: (index + 1).toString(16).padStart(32, '0'),
+      startTimeUnixNano: `${start + index}000000`,
+      endTimeUnixNano: `${start + index + 20}000000`,
+      attributes: [
+        { key: 'operation', value: { stringValue: operation } },
+        { key: 'outcome', value: { stringValue: outcome } },
+        { key: 'http.response.status_code', value: { intValue: String(status) } },
+      ],
+    });
+    const contact = response(0, 'contact.submit', 500, 'error');
+    const api = response(1, 'api.unmatched', 404, 'rejected');
+    const pageError = response(2, 'blog.article', 503, 'error');
+
+    scope.spans = [
+      contact,
+      api,
+      pageError,
+      ...Array.from({ length: 25 }, (_, index) => response(index + 3, 'site.unmatched', 404, 'rejected')),
+      response(28, 'app.unmatched', 404, 'rejected'),
+      response(29, 'app.observability.render', 404, 'rejected'),
+      response(30, 'auth.owner.render', 404, 'rejected'),
+      response(31, 'blog.article', 404, 'rejected'),
+    ];
+    vi.stubGlobal('fetch', (endpoint: URL) =>
+      Response.json(endpoint.searchParams.get('query.operationName') === 'http.request' ? trace : { result: {} }),
+    );
+
+    const result = await createObservabilityQuery(configured)({ window: '24h' });
+
+    expect(result).toMatchObject({
+      state: 'ready',
+      limited: false,
+      backend: {
+        groups: [
+          { name: 'api.unmatched', count: 1, failed: 1, notFound: 0, failureRate: 1 },
+          { name: 'app.observability.render', count: 1, failed: 0, notFound: 1, failureRate: 0 },
+          { name: 'app.unmatched', count: 1, failed: 0, notFound: 1, failureRate: 0 },
+          { name: 'auth.owner.render', count: 1, failed: 0, notFound: 1, failureRate: 0 },
+          { name: 'blog.article', count: 2, failed: 1, notFound: 1, failureRate: 1 },
+          { name: 'contact.submit', count: 1, failed: 1, notFound: 0, failureRate: 1 },
+          { name: 'site.unmatched', count: 25, failed: 0, notFound: 25, failureRate: 0 },
+        ],
+        failures: [
+          { key: 'operation blog.article', outcome: 'error', traceId: pageError.traceId },
+          { key: 'operation api.unmatched', outcome: 'rejected', traceId: api.traceId },
+          { key: 'operation contact.submit', outcome: 'error', traceId: contact.traceId },
+        ],
+      },
+    });
+  });
+
   it.each([204, 200, 404])('treats an unrecognized response with status %i as a query error', async (status) => {
     vi.stubGlobal('fetch', () => new Response(status === 204 ? null : '', { status }));
 

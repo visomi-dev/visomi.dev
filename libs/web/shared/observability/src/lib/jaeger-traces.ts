@@ -13,7 +13,10 @@ export const traceSearches = [
 
 export type TraceSearch = (typeof traceSearches)[number];
 export type BackendSpan = 'http.request' | 'realtime.operation' | 'job.execute';
-type OperationFeature = (value: unknown, name: BackendSpan) => TelemetryFeature | undefined;
+type OperationCatalog = {
+  featureForOperation: (value: unknown, name: BackendSpan) => TelemetryFeature | undefined;
+  isPublicPageOperation: (operation: string) => boolean;
+};
 
 export const telemetryWindows = ['1h', '6h', '24h', '48h'] as const;
 export const telemetryWindowHours = { '1h': 1, '6h': 6, '24h': 24, '48h': 48 } as const;
@@ -39,6 +42,7 @@ type TelemetryMetrics = {
   count: number;
   failed: number;
   cancelled: number;
+  notFound: number;
   failureRate: number;
   p50: number | null;
   p95: number | null;
@@ -70,10 +74,10 @@ export type ObservabilitySnapshot =
   { state: 'disabled' } | { state: 'query_error' } | ({ state: 'ready'; limited: boolean } & TelemetrySummary);
 
 type Event = Pick<TelemetryGroup, 'feature' | 'kind' | 'name'> & {
-  outcome: (typeof httpOutcomes)[number];
+  outcome: (typeof httpOutcomes)[number] | 'not_found';
   durationMs?: number;
 };
-type Counts = Pick<TelemetryMetrics, 'count' | 'failed' | 'cancelled'> & { durations: number[] };
+type Counts = Pick<TelemetryMetrics, 'count' | 'failed' | 'cancelled' | 'notFound'> & { durations: number[] };
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -136,7 +140,7 @@ function spanIdentity(span: Record<string, unknown>) {
 }
 
 function emptyCounts(): Counts {
-  return { count: 0, failed: 0, cancelled: 0, durations: [] };
+  return { count: 0, failed: 0, cancelled: 0, notFound: 0, durations: [] };
 }
 
 function tally(counts: Counts, { outcome, durationMs }: Event): void {
@@ -146,19 +150,22 @@ function tally(counts: Counts, { outcome, durationMs }: Event): void {
     counts.durations.push(durationMs);
   }
 
-  if (outcome === 'cancelled') {
+  if (outcome === 'not_found') {
+    counts.notFound++;
+  } else if (outcome === 'cancelled') {
     counts.cancelled++;
-  } else if (outcome !== 'success') {
+  } else if (outcome === 'rejected' || outcome === 'error') {
     counts.failed++;
   }
 }
 
 function metrics({ durations, ...counts }: Counts): TelemetryMetrics {
   durations.sort((a, b) => a - b);
+  const rateCount = counts.count - counts.notFound;
 
   return {
     ...counts,
-    failureRate: counts.count ? counts.failed / counts.count : 0,
+    failureRate: rateCount ? counts.failed / rateCount : 0,
     p50: durations[Math.ceil(durations.length * 0.5) - 1] ?? null,
     p95: durations[Math.ceil(durations.length * 0.95) - 1] ?? null,
   };
@@ -194,7 +201,7 @@ function collectSection() {
 
 export function aggregateTraces(
   spans: Iterable<Record<string, unknown>>,
-  featureForOperation: OperationFeature,
+  catalog: OperationCatalog,
   { start, end, feature, operation }: { start: number; end: number; feature?: TelemetryFeature; operation?: string },
 ): TelemetrySummary {
   const backend = collectSection();
@@ -223,7 +230,7 @@ export function aggregateTraces(
       continue;
     }
 
-    const event = classify(span, identity.startTime, featureForOperation);
+    const event = classify(span, identity.startTime, catalog);
 
     if (!event || (feature && event.feature !== feature)) {
       continue;
@@ -277,15 +284,11 @@ function httpDuration(startTime: string, endTime: unknown): number | undefined {
   return nanos >= 0 ? Number(nanos) / 1_000_000 : undefined;
 }
 
-function classify(
-  span: Record<string, unknown>,
-  startTime: string,
-  featureForOperation: OperationFeature,
-): Event | undefined {
+function classify(span: Record<string, unknown>, startTime: string, catalog: OperationCatalog): Event | undefined {
   const name = span['name'];
 
   if (name === 'http.request' || name === 'realtime.operation' || name === 'job.execute') {
-    return classifyBackend(name, span, startTime, featureForOperation);
+    return classifyBackend(name, span, startTime, catalog);
   }
 
   return classifyBrowser(span);
@@ -295,7 +298,7 @@ function classifyBackend(
   name: BackendSpan,
   { attributes, endTimeUnixNano: endTime }: Record<string, unknown>,
   startTime: string,
-  featureForOperation: OperationFeature,
+  { featureForOperation, isPublicPageOperation }: OperationCatalog,
 ): Event | undefined {
   const outcome = attribute(attributes, 'outcome');
   const operation = attribute(attributes, 'operation');
@@ -311,7 +314,14 @@ function classifyBackend(
     includesValue(httpOutcomes, outcome) &&
     durationMs !== undefined
   ) {
-    return { kind: 'operation', feature, name: operation, outcome, durationMs };
+    const status = attribute(attributes, 'http.response.status_code') ?? attribute(attributes, 'http.status_code');
+    const notFound =
+      name === 'http.request' &&
+      isPublicPageOperation(operation) &&
+      (status === 404 ||
+        (status === undefined && outcome === 'rejected' && attribute(attributes, 'error.category') === 'not_found'));
+
+    return { kind: 'operation', feature, name: operation, outcome: notFound ? 'not_found' : outcome, durationMs };
   }
 
   return undefined;

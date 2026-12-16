@@ -68,6 +68,8 @@
 
             <th role="columnheader" scope="col" i18n="@@observabilityCount">Count</th>
 
+            <th role="columnheader" scope="col" i18n="@@observabilityNotFound">Not found</th>
+
             <th role="columnheader" scope="col" i18n="@@observabilityErrors">Failures</th>
 
             <th role="columnheader" scope="col" i18n="@@observabilityFailureRate">Failure rate</th>
@@ -88,11 +90,15 @@
               </td>
 
               <td role="cell">
+                {{ bucket.notFound | number }}
+              </td>
+
+              <td role="cell">
                 {{ bucket.failed | number }}
               </td>
 
               <td role="cell">
-                {{ bucket.count ? (bucket.failureRate | percent: '1.0-1') : '—' }}
+                {{ bucket.count > bucket.notFound ? (bucket.failureRate | percent: '1.0-1') : '—' }}
               </td>
 
               <td role="cell">

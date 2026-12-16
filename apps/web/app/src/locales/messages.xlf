@@ -329,11 +329,22 @@
           <context context-type="linenumber">69,71</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="observabilityNotFound" datatype="html">
+        <source> Not found </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.html</context>
+          <context context-type="linenumber">16,18</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">71,73</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="observabilityFailureRate" datatype="html">
         <source>Failure rate</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.html</context>
-          <context context-type="linenumber">14,16</context>
+          <context context-type="linenumber">20,22</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
@@ -341,43 +352,43 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
-          <context context-type="linenumber">73,75</context>
+          <context context-type="linenumber">75,77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityCancelled" datatype="html">
         <source>Cancelled</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.html</context>
-          <context context-type="linenumber">16,18</context>
+          <context context-type="linenumber">22,24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityP50" datatype="html">
         <source>p50 (ms)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.html</context>
-          <context context-type="linenumber">18,20</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
-          <context context-type="linenumber">75,77</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="observabilityP95" datatype="html">
-        <source>p95 (ms)</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.html</context>
-          <context context-type="linenumber">20,23</context>
+          <context context-type="linenumber">24,26</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
           <context context-type="linenumber">77,79</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="observabilityP95" datatype="html">
+        <source>p95 (ms)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.html</context>
+          <context context-type="linenumber">26,29</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">79,81</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="observabilityOperation" datatype="html">
         <source>Operation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">25</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
@@ -388,14 +399,14 @@
         <source>Product event</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityFlow" datatype="html">
         <source>Browser flow</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityBrowserErrors" datatype="html">
@@ -500,7 +511,7 @@
         <source>Failures</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
-          <context context-type="linenumber">71,73</context>
+          <context context-type="linenumber">73,75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityWindow" datatype="html">
@@ -591,91 +602,91 @@
         <source>Recent failures</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">128,130</context>
+          <context context-type="linenumber">129,131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityTraceHelp" datatype="html">
         <source> Look up a trace ID in the private Jaeger UI. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">132,135</context>
+          <context context-type="linenumber">133,136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityNoFailures" datatype="html">
         <source> No failures in the returned traces. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">150,152</context>
+          <context context-type="linenumber">151,153</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityUsage" datatype="html">
         <source>Browser usage</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">158,160</context>
+          <context context-type="linenumber">159,161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityUsageConsent" datatype="html">
         <source>Activity shared with browser diagnostics consent.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">160,162</context>
+          <context context-type="linenumber">161,163</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityUsageEmpty" datatype="html">
         <source> No matching browser activity in this window. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">169,172</context>
+          <context context-type="linenumber">170,173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityLoading" datatype="html">
         <source>Loading telemetry…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">180,184</context>
+          <context context-type="linenumber">181,185</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityExampleTitle" datatype="html">
         <source>Telemetry example</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">186,188</context>
+          <context context-type="linenumber">187,189</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityExampleDescription" datatype="html">
         <source> Run a synthetic server operation. The browser sends its own timing only with automatic diagnostics enabled. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">189,193</context>
+          <context context-type="linenumber">190,194</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityExampleRun" datatype="html">
         <source> Run example </source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">201,204</context>
+          <context context-type="linenumber">202,205</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityExampleRunning" datatype="html">
         <source>Running example…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">206,207</context>
+          <context context-type="linenumber">207,208</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityExampleDone" datatype="html">
         <source>Example completed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">208,209</context>
+          <context context-type="linenumber">209,210</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityExampleError" datatype="html">
         <source>The example could not complete.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
-          <context context-type="linenumber">210,213</context>
+          <context context-type="linenumber">211,214</context>
         </context-group>
       </trans-unit>
       <trans-unit id="observabilityFeatureApi" datatype="html">

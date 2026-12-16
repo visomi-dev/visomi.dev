@@ -170,6 +170,7 @@
       <trans-unit id="observabilityTitle" datatype="html"><source>Observability</source><target>Observabilidad</target></trans-unit>
       <trans-unit id="observabilityActivity" datatype="html"><source>Activity</source><target>Actividad</target></trans-unit>
       <trans-unit id="observabilityCount" datatype="html"><source>Count</source><target>Conteo</target></trans-unit>
+      <trans-unit id="observabilityNotFound" datatype="html"><source>Not found</source><target>No encontrado</target></trans-unit>
       <trans-unit id="observabilityFailureRate" datatype="html"><source>Failure rate</source><target>Tasa de fallas</target></trans-unit>
       <trans-unit id="observabilityCancelled" datatype="html"><source>Cancelled</source><target>Canceladas</target></trans-unit>
       <trans-unit id="observabilityP50" datatype="html"><source>p50 (ms)</source><target>p50 (ms)</target></trans-unit>

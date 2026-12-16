@@ -25,6 +25,7 @@ const metrics = z.object({
   count: z.number().int(),
   failed: z.number().int(),
   cancelled: z.number().int(),
+  notFound: z.number().int().nonnegative().describe('HTTP 404s from reviewed page operations'),
   failureRate: z.number(),
   p50: z.number().nullable(),
   p95: z.number().nullable(),

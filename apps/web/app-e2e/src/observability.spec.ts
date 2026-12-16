@@ -1,3 +1,4 @@
+import { strictEqual } from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
@@ -158,11 +159,57 @@ test('loads live traces and runs a synthetic example with and without sharing', 
 
   await page.getByText('View chart data by bucket (UTC)').press('Enter');
 
-  await expect(page.getByRole('table', { name: /Observability View chart data/ }).getByRole('row')).toHaveCount(13);
+  const buckets = page.getByRole('table', { name: /Observability View chart data/ });
+
+  await expect(buckets.getByRole('row')).toHaveCount(13);
+
+  await expect(buckets.getByRole('columnheader', { name: 'Not found', exact: true })).toBeVisible();
+
+  await expect(
+    page
+      .getByRole('table', { name: 'Backend operations' })
+      .getByRole('columnheader', { name: 'Not found', exact: true }),
+  ).toBeVisible();
 
   const accessibility = await new AxeBuilder({ page }).analyze();
 
   expect(accessibility.violations).toEqual([]);
+
+  const readPageMisses = async (): Promise<ObservabilitySnapshot> => {
+    const response = await page.request.get(api + '?window=1h&feature=site&operation=site.unmatched');
+
+    return response.json();
+  };
+  const before = await readPageMisses();
+
+  strictEqual(before.state, 'ready');
+
+  const previousMisses = before.backend.groups[0]?.notFound ?? 0;
+  const missingPage = await page.request.get('/synthetic-observability-missing.js');
+
+  expect(missingPage.status()).toBe(404);
+
+  await expect
+    .poll(async () => {
+      const snapshot = await readPageMisses();
+
+      if (snapshot.state !== 'ready') {
+        return snapshot;
+      }
+
+      const [group] = snapshot.backend.groups;
+
+      return {
+        group,
+        failures: snapshot.backend.failures,
+        includesNewMiss: group !== undefined && group.notFound > previousMisses && group.notFound === group.count,
+      };
+    })
+    .toMatchObject({
+      group: { name: 'site.unmatched', failed: 0, failureRate: 0 },
+      failures: [],
+      includesNewMiss: true,
+    });
 
   await page.evaluate(() => localStorage.setItem('visomi:browser-consent:v1', 'accept:1-2-3-4'));
 
@@ -193,7 +240,33 @@ test('renders Spanish mobile reports after hydration with keyboard access and no
 
   await page.setViewportSize({ width: 375, height: 812 });
 
-  await page.route(snapshots, (route) => route.fulfill({ json: sample() }));
+  const miss = { count: 27, notFound: 27, failed: 0, cancelled: 0, failureRate: 0, p50: 4, p95: 5 };
+  const emptyBucket = { count: 0, notFound: 0, failed: 0, cancelled: 0, failureRate: 0, p50: null, p95: null };
+  const start = (Date.now() - 24 * 3_600_000) * 1_000;
+
+  await page.route(snapshots, (route) =>
+    route.fulfill({
+      json: {
+        ...sample(),
+        backend: {
+          groups: [
+            { key: 'operation site.unmatched', kind: 'operation', name: 'site.unmatched', feature: 'site', ...miss },
+          ],
+          failures: [],
+          operations: ['site.unmatched'],
+          series: [
+            {
+              feature: 'site',
+              buckets: Array.from({ length: 12 }, (_, index) => ({
+                at: start + index * 7_200_000_000,
+                ...(index === 0 ? miss : emptyBucket),
+              })),
+            },
+          ],
+        } satisfies Extract<ObservabilitySnapshot, { state: 'ready' }>['backend'],
+      },
+    }),
+  );
 
   const response = await page.goto('/app/es/admin/observability');
   const html = await response!.text();
@@ -205,6 +278,29 @@ test('renders Spanish mobile reports after hydration with keyboard access and no
   expect(html).not.toContain('admin/observability?window');
 
   await expect(page.getByRole('heading', { name: 'Observabilidad', level: 1 })).toBeVisible();
+
+  const operations = page.getByRole('table', { name: 'Operaciones del servidor' });
+  const operationRow = operations.getByRole('row').filter({ hasText: 'site.unmatched' });
+
+  await expect(operations.getByRole('columnheader', { name: 'No encontrado', exact: true })).toBeVisible();
+
+  await expect(operationRow.getByRole('cell')).toHaveText(['27', '27', '—', '0', '4', '5']);
+
+  await expect(page.getByText('Las trazas devueltas no contienen fallas.')).toBeVisible();
+
+  await page.getByText('Ver datos de la gráfica por intervalo (UTC)', { exact: true }).press('Enter');
+
+  const buckets = page.getByRole('table', { name: /Sitio web Ver datos de la gráfica/ });
+
+  await expect(buckets.getByRole('columnheader', { name: 'No encontrado', exact: true })).toBeVisible();
+
+  await expect(buckets.getByRole('row').nth(1).getByRole('cell')).toHaveText(['27', '27', '0', '—', '4', '5']);
+
+  const rate = page.getByRole('img', { name: 'Sitio web Tasa de fallas' });
+
+  await expect(rate).toBeVisible();
+
+  await expect(rate.locator('circle')).toHaveCount(0);
 
   const report = page.locator('details').filter({ hasText: traceId });
   const summary = report.locator('summary');

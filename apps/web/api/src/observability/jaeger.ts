@@ -6,6 +6,7 @@ import {
   featureForOperation,
   isHttpOperation,
   isJobOperation,
+  isPublicPageOperation,
   isRealtimeOperation,
 } from '@visomi-stack/web-backend-shared/lib/observability/lib/http-operations';
 import {
@@ -85,7 +86,7 @@ export function createObservabilityQuery(environment: NodeJS.ProcessEnv) {
       );
       const { backend, usage, browserErrors } = aggregateTraces(
         results.flatMap(({ spans }) => spans),
-        operationFeature,
+        { featureForOperation: operationFeature, isPublicPageOperation },
         {
           ...selection,
           start: start * 1000,

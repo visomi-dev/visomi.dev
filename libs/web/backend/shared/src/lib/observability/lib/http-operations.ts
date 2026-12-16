@@ -83,6 +83,34 @@ const reviewedHttp = new Set<string>([...Object.values(httpOperations), ...other
 const reviewedRealtime = new Set<string>(realtimeOperations);
 const reviewedJobs = new Set<string>(jobOperations);
 
+/** Page requests whose HTTP 404s are counted separately from failures. */
+const publicPageOperations: ReadonlySet<string> = new Set<HttpOperation>([
+  'app.contact.render',
+  'app.contacts.render',
+  'app.observability.render',
+  'app.visits.render',
+  'app.unmatched',
+  'auth.owner.render',
+  'blog.article',
+  'blog.feed',
+  'blog.index',
+  'blog.list',
+  'blog.sitemap',
+  'site.contact',
+  'site.error_page',
+  'site.home',
+  'site.journey',
+  'site.privacy',
+  'site.projects',
+  'site.resume',
+  'site.stack',
+  'site.unmatched',
+]);
+
+export function isPublicPageOperation(operation: string): boolean {
+  return publicPageOperations.has(operation);
+}
+
 export function isHttpOperation(value: unknown): value is HttpOperation {
   return typeof value === 'string' && reviewedHttp.has(value);
 }

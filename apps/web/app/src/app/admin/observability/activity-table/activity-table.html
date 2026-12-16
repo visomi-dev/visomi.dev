@@ -11,6 +11,12 @@
 
         <th role="columnheader" scope="col" [id]="heading() + '-count'" i18n="@@observabilityCount">Count</th>
 
+        @if (showNotFound()) {
+          <th role="columnheader" scope="col" [id]="heading() + '-not-found'" i18n="@@observabilityNotFound">
+            Not found
+          </th>
+        }
+
         <th scope="col" [id]="heading() + '-rate'" i18n="@@observabilityFailureRate">Failure rate</th>
 
         <th scope="col" [id]="heading() + '-cancelled'" i18n="@@observabilityCancelled">Cancelled</th>
@@ -37,8 +43,14 @@
             {{ group.count | number }}
           </td>
 
+          @if (showNotFound()) {
+            <td role="cell" [attr.headers]="heading() + '-not-found ' + rowId">
+              {{ group.notFound | number }}
+            </td>
+          }
+
           <td role="cell" [attr.headers]="heading() + '-rate ' + rowId">
-            {{ group.failureRate | percent: '1.0-1' }}
+            {{ group.count > group.notFound ? (group.failureRate | percent: '1.0-1') : '—' }}
           </td>
 
           <td role="cell" [attr.headers]="heading() + '-cancelled ' + rowId">
