@@ -195,7 +195,7 @@ for (const [source, index, thanks] of [
 
     await Promise.all([page.goto('/es/'), admin.goto('/app/en/admin/observability')]);
 
-    await expect(admin.getByRole('heading', { name: 'Observability' })).toBeVisible();
+    await expect(admin.getByRole('heading', { name: 'Observability', level: 1 })).toBeVisible();
 
     await expect(admin.getByText('Jaeger querying is disabled.')).toBeVisible();
 

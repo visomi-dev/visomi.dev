@@ -53,7 +53,7 @@ test('reports reviewed site and Angular navigation with no URLs or opt-in backfi
       { kind: 'usage', event: 'app_opened' },
     ]);
 
-  await page.getByRole('link', { name: 'Observability' }).click();
+  await page.getByRole('link', { name: 'Observability', exact: true }).click();
 
   await expect
     .poll(() => events)

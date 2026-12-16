@@ -187,9 +187,9 @@ for (const [path, application] of [
 
     await page.goto('/app/en/admin/observability');
 
-    await expect(page.getByRole('heading', { name: 'Observability' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Observability', level: 1 })).toBeVisible();
 
-    await expect(page.getByRole('heading', { name: 'Observability' })).not.toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Observability', level: 1 })).not.toBeFocused();
 
     const details = page.locator('details', { hasText: traceId });
     const summary = details.locator('summary');
