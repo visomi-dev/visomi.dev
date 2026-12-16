@@ -130,7 +130,7 @@ describe('owner observability dashboard', () => {
           { name: 'observability.example', feature: 'observability', count: 2, failureRate: 0.5, p50: 20, p95: 100 },
         ],
         operations: ['observability.example'],
-        failures: [{ key: 'operation observability.example', traceId: syntheticFailureTraceId }],
+        failures: [{ name: 'observability.example', category: 'rejected', count: 1, traceId: syntheticFailureTraceId }],
       },
       usage: { groups: [{ name: 'telemetry_example', feature: 'observability', count: 2, p95: 121 }] },
       browserErrors: [

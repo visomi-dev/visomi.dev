@@ -1,8 +1,11 @@
 <section appUI="card" padding="sm" layout="plain" class="min-w-0 space-y-3" [attr.aria-labelledby]="id()">
   <h3 appUI uiSize="sm" [id]="id()">{{ label() }}</h3>
   @let buckets = series().buckets;
-  @let start = buckets[0].at / 1000 | date: 'MMM d, HH:mm' : 'UTC';
-  @let end = buckets[buckets.length - 1].at / 1000 | date: 'MMM d, HH:mm' : 'UTC';
+  @let bucketWidth = buckets[1].at - buckets[0].at;
+  @let axisFormat =
+    bucketWidth < 1_000_000 ? 'HH:mm:ss.SSS' : bucketWidth < 60_000_000 ? 'MMM d, HH:mm:ss' : 'MMM d, HH:mm';
+  @let start = buckets[0].at / 1000 | date: axisFormat : 'UTC';
+  @let end = buckets[buckets.length - 1].at / 1000 | date: axisFormat : 'UTC';
 
   <div class="grid gap-4 xl:grid-cols-3">
     <figure class="min-w-0 space-y-2">
@@ -83,7 +86,9 @@
         <tbody role="rowgroup">
           @for (bucket of buckets; track bucket.at) {
             <tr role="row">
-              <th role="rowheader" scope="row">{{ bucket.at / 1000 | date: 'medium' : 'UTC' }}</th>
+              <th role="rowheader" scope="row">
+                {{ bucket.at / 1000 | date: (bucketWidth < 1_000_000 ? 'MMM d, y, HH:mm:ss.SSS' : 'medium') : 'UTC' }}
+              </th>
 
               <td role="cell">
                 {{ bucket.count | number }}

@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { TelemetrySelection } from '@visomi-stack/web-shared-observability/lib/jaeger-traces';
+import {
+  telemetryFailureCategories,
+  type TelemetrySelection,
+} from '@visomi-stack/web-shared-observability/lib/jaeger-traces';
 
 import { createObservabilityQuery } from '../src/observability/jaeger';
 
@@ -93,36 +96,147 @@ describe('private Jaeger query', () => {
     });
   });
 
-  it('marks the search limit and returns at most 20 recent failures', async () => {
-    const trace = syntheticJaegerTrace('http.request');
-    const [resource] = trace.result.resourceSpans;
-    const [scope] = resource.scopeSpans;
-    const [, failed] = scope.spans;
+  it('uses the intersection of capped worker and browser error searches for the whole snapshot', async () => {
+    const now = Date.UTC(2026, 11, 16, 20);
+    const cutoff = now - 3_000;
+    const coveredStart = cutoff + 1;
 
-    scope.spans = Array.from({ length: 100 }, (_, index) => ({
-      ...failed,
-      traceId: (index + 1).toString(16).padStart(32, '0'),
-    }));
+    vi.spyOn(Date, 'now').mockReturnValue(now);
 
-    const fetch = vi.fn((endpoint: URL) => {
-      const body = endpoint.searchParams.get('query.operationName') === 'http.request' ? trace : { result: {} };
+    const worker = syntheticJaegerTrace('job.execute', now - 20_000);
+    const errors = syntheticJaegerTrace('frontend.error', cutoff - 1);
+    const request = syntheticJaegerTrace('http.request', cutoff);
+    const oldRequest = syntheticJaegerTrace('http.request', now - 60_000);
+    const oldUsage = syntheticJaegerTrace('frontend.flow', now - 50_000);
+    const fillSearch = (trace: ReturnType<typeof syntheticJaegerTrace>, start: number) => {
+      const [scope] = trace.result.resourceSpans[0].scopeSpans;
+      const [, sample] = scope.spans;
 
-      return new Response(JSON.stringify(body));
+      scope.spans = Array.from({ length: 100 }, (_, index) => ({
+        ...sample,
+        traceId: (index + 100).toString(16).padStart(32, '0'),
+        startTimeUnixNano: `${start + index}000000`,
+        endTimeUnixNano: `${start + index + 10}000000`,
+      }));
+    };
+
+    fillSearch(worker, now - 19_000);
+    fillSearch(errors, cutoff);
+
+    const traces = new Map([
+      ['http.request', [oldRequest, request]],
+      ['frontend.flow', [oldUsage]],
+      ['job.execute', [worker]],
+      ['frontend.error', [errors]],
+    ]);
+
+    vi.stubGlobal('fetch', (endpoint: URL) => {
+      const envelopes = traces.get(endpoint.searchParams.get('query.operationName') ?? '') ?? [{ result: {} }];
+
+      return new Response(envelopes.map((trace) => JSON.stringify(trace)).join('\n'));
     });
-
-    vi.stubGlobal('fetch', fetch);
 
     const result = await createObservabilityQuery(configured)({ window: '24h' });
 
     expect(result).toMatchObject({
       state: 'ready',
       limited: true,
-      backend: { groups: [{ count: 100, failureRate: 1 }] },
+      coveredRange: { start: coveredStart, end: now },
+      backend: {
+        groups: [
+          { name: 'auth.session.read', count: 1 },
+          { name: 'observability.example', count: 2, failed: 1 },
+        ],
+        failures: [{ name: 'observability.example', count: 1, category: 'rejected' }],
+      },
+      usage: { groups: [], failures: [] },
     });
 
-    if (result.state === 'ready') {
-      expect(result.backend.failures).toHaveLength(20);
+    if (result.state !== 'ready') {
+      throw new Error('Expected a ready snapshot');
     }
+
+    expect(result.browserErrors).toHaveLength(50);
+    expect(result.browserErrors.every(({ at }) => at >= coveredStart * 1_000)).toBe(true);
+
+    const buckets = result.backend.series.find(({ feature }) => feature === 'observability')?.buckets;
+
+    expect(buckets).toHaveLength(12);
+    expect(buckets?.[0]).toMatchObject({ at: coveredStart * 1_000, count: 2 });
+    expect(buckets?.at(-1)?.at).toBeLessThan(now * 1_000);
+  });
+
+  it('returns no aggregates when the cutoff ties at the end of the window', async () => {
+    const now = Date.UTC(2026, 11, 16, 20);
+    const trace = syntheticJaegerTrace('http.request', now - 2);
+    const [scope] = trace.result.resourceSpans[0].scopeSpans;
+    const [, failed] = scope.spans;
+
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+
+    scope.spans = Array.from({ length: 100 }, (_, index) => ({
+      ...failed,
+      traceId: (index + 1).toString(16).padStart(32, '0'),
+    }));
+    vi.stubGlobal('fetch', (endpoint: URL) =>
+      Response.json(endpoint.searchParams.get('query.operationName') === 'http.request' ? trace : { result: {} }),
+    );
+
+    const result = await createObservabilityQuery(configured)({ window: '24h' });
+
+    expect(result).toEqual({
+      state: 'ready',
+      limited: true,
+      coveredRange: null,
+      backend: { groups: [], failures: [], operations: [], series: [] },
+      usage: { groups: [], failures: [] },
+      browserErrors: [],
+    });
+  });
+
+  it('caps the newest failure groups after counting all occurrences', async () => {
+    const now = Date.UTC(2026, 11, 16, 20);
+    const start = now - 60_000;
+    const trace = syntheticJaegerTrace('http.request', start);
+    const [scope] = trace.result.resourceSpans[0].scopeSpans;
+    const [, failed] = scope.spans;
+    const names = ['auth.session.read', 'contact.submit', 'observability.example'];
+
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+
+    scope.spans = names.flatMap((name, operationIndex) =>
+      telemetryFailureCategories.flatMap((category, categoryIndex) =>
+        [1, 2].map((occurrence) => {
+          const index = operationIndex * 100 + categoryIndex * 3 + occurrence;
+
+          return {
+            ...failed,
+            spanId: index.toString(16).padStart(16, '0'),
+            startTimeUnixNano: `${start + index}000000`,
+            endTimeUnixNano: `${start + index + 20}000000`,
+            attributes: [
+              { key: 'operation', value: { stringValue: name } },
+              { key: 'outcome', value: { stringValue: 'rejected' } },
+              { key: 'error.category', value: { stringValue: category } },
+            ],
+          };
+        }),
+      ),
+    );
+    vi.stubGlobal('fetch', (endpoint: URL) =>
+      Response.json(endpoint.searchParams.get('query.operationName') === 'http.request' ? trace : { result: {} }),
+    );
+
+    const result = await createObservabilityQuery(configured)({ window: '24h' });
+
+    if (result.state !== 'ready') {
+      throw new Error('Expected a ready snapshot');
+    }
+
+    expect(result.limited).toBe(false);
+    expect(result.backend.failures).toHaveLength(20);
+    expect(result.backend.failures[0]).toMatchObject({ name: 'observability.example', category: 'error', count: 2 });
+    expect(result.backend.failures.every(({ count, name }) => count === 2 && name !== 'auth.session.read')).toBe(true);
   });
 
   it('keeps a contact 500 and an API 404 visible after a newer burst of page 404s', async () => {
@@ -130,7 +244,7 @@ describe('private Jaeger query', () => {
     const trace = syntheticJaegerTrace('http.request', start);
     const [scope] = trace.result.resourceSpans[0].scopeSpans;
     const [request] = scope.spans;
-    const response = (index: number, operation: string, status: number, outcome: string) => ({
+    const response = (index: number, operation: string, status: number, outcome: string, category = 'not_found') => ({
       ...request,
       traceId: (index + 1).toString(16).padStart(32, '0'),
       startTimeUnixNano: `${start + index}000000`,
@@ -139,11 +253,12 @@ describe('private Jaeger query', () => {
         { key: 'operation', value: { stringValue: operation } },
         { key: 'outcome', value: { stringValue: outcome } },
         { key: 'http.response.status_code', value: { intValue: String(status) } },
+        { key: 'error.category', value: { stringValue: category } },
       ],
     });
-    const contact = response(0, 'contact.submit', 500, 'error');
+    const contact = response(0, 'contact.submit', 500, 'error', 'internal');
     const api = response(1, 'api.unmatched', 404, 'rejected');
-    const pageError = response(2, 'blog.article', 503, 'error');
+    const pageError = response(2, 'blog.article', 503, 'error', 'unavailable');
 
     scope.spans = [
       contact,
@@ -175,9 +290,9 @@ describe('private Jaeger query', () => {
           { name: 'site.unmatched', count: 25, failed: 0, notFound: 25, failureRate: 0 },
         ],
         failures: [
-          { key: 'operation blog.article', outcome: 'error', traceId: pageError.traceId },
-          { key: 'operation api.unmatched', outcome: 'rejected', traceId: api.traceId },
-          { key: 'operation contact.submit', outcome: 'error', traceId: contact.traceId },
+          { name: 'blog.article', category: 'unavailable', count: 1, traceId: pageError.traceId },
+          { name: 'api.unmatched', category: 'not_found', count: 1, traceId: api.traceId },
+          { name: 'contact.submit', category: 'internal', count: 1, traceId: contact.traceId },
         ],
       },
     });

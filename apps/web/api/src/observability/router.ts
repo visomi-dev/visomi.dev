@@ -5,7 +5,11 @@ import { defineRoute, routes } from '@visomi-stack/web-backend-shared/lib/http/c
 import { HttpError } from '@visomi-stack/web-backend-shared/lib/http/http-error';
 import { featureForOperation } from '@visomi-stack/web-backend-shared/lib/observability/lib/http-operations';
 import { telemetryFeatures } from '@visomi-stack/web-shared-observability/lib/features';
-import { browserErrorLimit, telemetryWindows } from '@visomi-stack/web-shared-observability/lib/jaeger-traces';
+import {
+  browserErrorLimit,
+  telemetryFailureCategories,
+  telemetryWindows,
+} from '@visomi-stack/web-shared-observability/lib/jaeger-traces';
 import {
   applications,
   browserErrorCodes,
@@ -21,6 +25,7 @@ import { createObservabilityQuery } from './jaeger';
 export const observabilityPath = '/admin/observability';
 const featureSchema = z.enum(telemetryFeatures);
 const at = z.number().int().describe('Unix microseconds');
+const rangeTime = z.number().int().describe('Unix milliseconds');
 const metrics = z.object({
   count: z.number().int(),
   failed: z.number().int(),
@@ -43,9 +48,14 @@ const section = z.object({
     z.object({
       key: z.string(),
       feature: featureSchema,
-      outcome: z.enum(['rejected', 'error']),
-      traceId: z.string(),
-      at,
+      name: z.string(),
+      category: z.enum(telemetryFailureCategories),
+      count: z.number().int().positive(),
+      traceId: z
+        .string()
+        .regex(/^(?!0+$)[a-f0-9]{32}$/)
+        .describe('Example trace ID from the latest occurrence'),
+      at: at.describe('Latest occurrence in Unix microseconds'),
     }),
   ),
 });
@@ -73,7 +83,7 @@ const snapshotContract = defineRoute({
     401: commonErrors[401],
     403: commonErrors[403],
     200: {
-      description: 'Bounded aggregates and recent failures, or disabled if the private query URL is unset.',
+      description: 'Bounded aggregates and grouped recent failures, or disabled if the private query URL is unset.',
       content: {
         'application/json': {
           schema: z.discriminatedUnion('state', [
@@ -81,6 +91,11 @@ const snapshotContract = defineRoute({
             z.object({
               state: z.literal('ready'),
               limited: z.boolean(),
+              coveredRange: z
+                .object({ start: rangeTime, end: rangeTime })
+                .nullable()
+                .optional()
+                .describe('Common UTC range when limited. Null means no complete interval is available.'),
               backend: section.extend({
                 operations: z.array(z.string()),
                 series: z.array(z.object({ feature: featureSchema, buckets: z.array(metrics.extend({ at })) })),

@@ -12,6 +12,8 @@ const api = '/api/admin/observability';
 const snapshots = /\/api\/admin\/observability(?:\?|$)/;
 const path = '/app/en/admin/observability';
 const traceId = 'b'.repeat(32);
+const failureTraceId = 'a'.repeat(32);
+const coveredRange = { start: Date.UTC(2026, 11, 16, 19, 45), end: Date.UTC(2026, 11, 16, 20) };
 const empty = {
   state: 'ready',
   limited: false,
@@ -20,20 +22,55 @@ const empty = {
   browserErrors: [],
 } satisfies ObservabilitySnapshot;
 
-const sample = (limited = false): ObservabilitySnapshot => ({
-  ...empty,
-  limited,
-  browserErrors: [
-    {
-      at: Date.now() * 1_000,
-      application: 'web-app',
-      screen: 'admin_observability',
-      code: 'request_failed',
-      kind: 'TypeError',
-      traceId,
-    },
-  ],
-});
+const sample = () =>
+  ({
+    ...empty,
+    browserErrors: [
+      {
+        at: Date.now() * 1_000,
+        application: 'web-app',
+        screen: 'admin_observability',
+        code: 'request_failed',
+        kind: 'TypeError',
+        traceId,
+      },
+    ],
+  }) satisfies ObservabilitySnapshot;
+
+const saturated = {
+  ...sample(),
+  limited: true,
+  coveredRange,
+  backend: {
+    ...empty.backend,
+    groups: [
+      {
+        key: 'operation api.unmatched',
+        kind: 'operation',
+        name: 'api.unmatched',
+        feature: 'api',
+        count: 2,
+        failed: 2,
+        notFound: 0,
+        cancelled: 0,
+        failureRate: 1,
+        p50: 4,
+        p95: 5,
+      },
+    ],
+    failures: [
+      {
+        key: 'operation api.unmatched not_found',
+        name: 'api.unmatched',
+        feature: 'api',
+        category: 'not_found',
+        count: 2,
+        at: coveredRange.start * 1_000,
+        traceId: failureTraceId,
+      },
+    ],
+  },
+} satisfies ObservabilitySnapshot;
 
 async function authenticate(page: Page, baseURL: string, browser: string, role = 'observabilityOwner') {
   const file = resolve(workspaceRoot, 'tmp', `browser-fixture-${new URL(baseURL).port}`, 'session.json');
@@ -167,7 +204,8 @@ test('loads live traces and runs a synthetic example with and without sharing', 
 
   await expect(
     page
-      .getByRole('table', { name: 'Backend operations' })
+      .getByRole('region', { name: 'Backend operations' })
+      .getByRole('table', { name: 'Observability' })
       .getByRole('columnheader', { name: 'Not found', exact: true }),
   ).toBeVisible();
 
@@ -193,9 +231,7 @@ test('loads live traces and runs a synthetic example with and without sharing', 
     .poll(async () => {
       const snapshot = await readPageMisses();
 
-      if (snapshot.state !== 'ready') {
-        return snapshot;
-      }
+      strictEqual(snapshot.state, 'ready');
 
       const [group] = snapshot.backend.groups;
 
@@ -210,6 +246,49 @@ test('loads live traces and runs a synthetic example with and without sharing', 
       failures: [],
       includesNewMiss: true,
     });
+
+  const readApiFailure = async () => {
+    const response = await page.request.get(api + '?window=1h&feature=api&operation=api.unmatched');
+    const snapshot: ObservabilitySnapshot = await response.json();
+
+    strictEqual(snapshot.state, 'ready');
+
+    return snapshot.backend.failures.find(({ category }) => category === 'not_found');
+  };
+  const beforeFailure = await readApiFailure();
+
+  for (const suffix of ['first', 'second']) {
+    const missing = await page.request.get(`/api/synthetic-observability-${suffix}`);
+
+    expect(missing.status()).toBe(404);
+  }
+
+  await expect
+    .poll(async () => {
+      const failure = await readApiFailure();
+
+      return failure?.count ?? 0;
+    })
+    .toBeGreaterThanOrEqual((beforeFailure?.count ?? 0) + 2);
+
+  const failure = await readApiFailure();
+
+  expect(failure?.traceId).toMatch(/^[a-f0-9]{32}$/);
+
+  await filters.selectOption('api');
+
+  const apiFailure = page
+    .getByRole('region', { name: 'Recent failures' })
+    .getByRole('listitem')
+    .filter({ hasText: 'api.unmatched' });
+
+  await expect(apiFailure).toHaveCount(1);
+
+  await expect(apiFailure.getByText('Not found', { exact: true })).toBeVisible();
+
+  await expect(apiFailure.getByText(`${failure!.count} occurrences`, { exact: true })).toBeVisible();
+
+  await expect(apiFailure.getByText(failure!.traceId, { exact: true })).toBeVisible();
 
   await page.evaluate(() => localStorage.setItem('visomi:browser-consent:v1', 'accept:1-2-3-4'));
 
@@ -242,23 +321,24 @@ test('renders Spanish mobile reports after hydration with keyboard access and no
 
   const miss = { count: 27, notFound: 27, failed: 0, cancelled: 0, failureRate: 0, p50: 4, p95: 5 };
   const emptyBucket = { count: 0, notFound: 0, failed: 0, cancelled: 0, failureRate: 0, p50: null, p95: null };
-  const start = (Date.now() - 24 * 3_600_000) * 1_000;
+  const start = coveredRange.start * 1_000;
 
   await page.route(snapshots, (route) =>
     route.fulfill({
       json: {
-        ...sample(),
+        ...saturated,
         backend: {
+          ...saturated.backend,
           groups: [
+            ...saturated.backend.groups,
             { key: 'operation site.unmatched', kind: 'operation', name: 'site.unmatched', feature: 'site', ...miss },
           ],
-          failures: [],
-          operations: ['site.unmatched'],
+          operations: ['api.unmatched', 'site.unmatched'],
           series: [
             {
               feature: 'site',
               buckets: Array.from({ length: 12 }, (_, index) => ({
-                at: start + index * 7_200_000_000,
+                at: start + index * 75_000_000,
                 ...(index === 0 ? miss : emptyBucket),
               })),
             },
@@ -279,14 +359,41 @@ test('renders Spanish mobile reports after hydration with keyboard access and no
 
   await expect(page.getByRole('heading', { name: 'Observabilidad', level: 1 })).toBeVisible();
 
-  const operations = page.getByRole('table', { name: 'Operaciones del servidor' });
-  const operationRow = operations.getByRole('row').filter({ hasText: 'site.unmatched' });
+  const operations = page.getByRole('region', { name: 'Operaciones del servidor' });
+  const site = operations.getByRole('table', { name: 'Sitio web' });
+  const operationRow = site.getByRole('row').filter({ hasText: 'site.unmatched' });
 
-  await expect(operations.getByRole('columnheader', { name: 'No encontrado', exact: true })).toBeVisible();
+  await expect(site.getByRole('columnheader', { name: 'No encontrado', exact: true })).toBeVisible();
 
   await expect(operationRow.getByRole('cell')).toHaveText(['27', '27', '—', '0', '4', '5']);
 
-  await expect(page.getByText('Las trazas devueltas no contienen fallas.')).toBeVisible();
+  const failures = page.getByRole('region', { name: 'Fallas recientes' }).getByRole('listitem');
+
+  await expect(failures).toHaveCount(1);
+
+  await expect(failures.getByText('No encontrado', { exact: true })).toBeVisible();
+
+  await expect(failures.getByText('2 ocurrencias', { exact: true })).toBeVisible();
+
+  await expect(failures.getByText(failureTraceId, { exact: true })).toBeVisible();
+
+  await expect(page.getByText(/La consulta alcanzó el límite de búsqueda/)).toBeVisible();
+
+  await expect(page.getByText(/Intervalo cubierto \(UTC\).*19:45:00.*20:00:00/)).toBeVisible();
+
+  const gaps = await operations.evaluate((element) => {
+    const apiTable = element.querySelector('table[aria-labelledby="observability-operations-api"]')!;
+    const siteTitle = element.querySelector('#observability-operations-site')!;
+    const siteTable = element.querySelector('table[aria-labelledby="observability-operations-site"]')!;
+
+    return {
+      betweenGroups: siteTitle.getBoundingClientRect().top - apiTable.getBoundingClientRect().bottom,
+      beforeTable: siteTable.getBoundingClientRect().top - siteTitle.getBoundingClientRect().bottom,
+    };
+  });
+
+  expect(gaps.beforeTable).toBeGreaterThan(0);
+  expect(gaps.betweenGroups).toBeGreaterThan(gaps.beforeTable);
 
   await page.getByText('Ver datos de la gráfica por intervalo (UTC)', { exact: true }).press('Enter');
 
@@ -295,6 +402,10 @@ test('renders Spanish mobile reports after hydration with keyboard access and no
   await expect(buckets.getByRole('columnheader', { name: 'No encontrado', exact: true })).toBeVisible();
 
   await expect(buckets.getByRole('row').nth(1).getByRole('cell')).toHaveText(['27', '27', '0', '—', '4', '5']);
+
+  await expect(buckets.getByRole('rowheader').first()).toHaveText(/19:45:00/);
+
+  await expect(buckets.getByRole('rowheader').last()).toHaveText(/19:58:45/);
 
   const rate = page.getByRole('img', { name: 'Sitio web Tasa de fallas' });
 
@@ -332,17 +443,13 @@ test('ignores stale filter responses after the owner changes selections', async 
     release = resolve;
   });
 
-  await page.route(snapshots, async (route) => {
-    const params = new URL(route.request().url()).searchParams;
+  await page.route(/\/api\/admin\/observability\?window=24h$/, async (route) => {
+    await pending;
 
-    if (params.get('window') === '24h') {
-      await pending;
-
-      await route.fulfill({ json: sample(true) }).catch(() => undefined);
-    } else {
-      await route.fulfill({ json: empty });
-    }
+    await route.fulfill({ json: saturated }).catch(() => undefined);
   });
+
+  await page.route(/\/api\/admin\/observability\?window=48h$/, (route) => route.fulfill({ json: empty }));
 
   const old = page.waitForRequest((request) => request.url().includes('window=24h'));
 
@@ -390,11 +497,35 @@ test('shows disabled, empty, saturated and failed query states', async ({ page, 
 
   await expect(page.getByText('No browser error reports in this window.')).toBeVisible();
 
-  state = sample(true);
+  state = saturated;
 
   await refresh.click();
 
-  await expect(page.getByText(/query reached its search limit/)).toBeVisible();
+  const warning = page.getByRole('status').filter({ hasText: 'The query reached its search limit.' });
+
+  await expect(warning).toBeVisible();
+
+  await expect(warning).toContainText('Covered range (UTC) Dec 16, 2026, 7:45:00 PM – Dec 16, 2026, 8:00:00 PM');
+
+  const failures = page.getByRole('region', { name: 'Recent failures' }).getByRole('listitem');
+
+  await expect(failures).toHaveCount(1);
+
+  await expect(failures.getByText('Not found', { exact: true })).toBeVisible();
+
+  await expect(failures.getByText('2 occurrences', { exact: true })).toBeVisible();
+
+  await expect(failures.locator('time')).toHaveAttribute('datetime', '2026-12-16T19:45:00.000Z');
+
+  await expect(failures.getByText(failureTraceId, { exact: true })).toBeVisible();
+
+  state = { ...empty, limited: true, coveredRange: null };
+
+  await refresh.click();
+
+  await expect(page.getByText('No complete time interval is available.')).toBeVisible();
+
+  await expect(failures).toHaveCount(0);
 
   // Both a partial upstream stream and an upstream failure use the same fixed public error DTO.
   state = { state: 'query_error' };

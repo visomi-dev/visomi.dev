@@ -222,15 +222,18 @@ try {
 
   assert.equal(wrongPassword.status, 401, 'The receiver must reject an incorrect password');
   const gateway = await startGateway(receiver);
-  const contact = await fetch(`${gateway.origin}/api/contact/submissions`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: '{}',
-  });
 
-  assert.equal(contact.status, 422);
+  for (let occurrence = 0; occurrence < 2; occurrence++) {
+    const contact = await fetch(`${gateway.origin}/api/contact/submissions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
 
-  await contact.arrayBuffer();
+    assert.equal(contact.status, 422);
+
+    await contact.arrayBuffer();
+  }
 
   for (const [path, status] of [
     [`/missing/${marker}?secret=${marker}`, 404],
@@ -489,7 +492,14 @@ try {
 
     assert.equal(snapshot.state, 'ready');
     assert.equal(snapshot.limited, false);
-    assert.equal(snapshot.backend.groups.find(({ name }) => name === 'contact.submit')?.count, 1);
+    assert.equal(snapshot.coveredRange, undefined);
+    assert.equal(snapshot.backend.groups.find(({ name }) => name === 'contact.submit')?.count, 2);
+    const contactFailures = snapshot.backend.failures.filter(({ name }) => name === 'contact.submit');
+
+    assert.equal(contactFailures.length, 1);
+    assert.equal(contactFailures[0].category, 'invalid_request');
+    assert.equal(contactFailures[0].count, 2);
+    assert.equal(contactFailures[0].traceId, matches[0].traceId);
   }
 
   if (local) {

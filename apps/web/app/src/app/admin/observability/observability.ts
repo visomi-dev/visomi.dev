@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { afterNextRender, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -9,6 +9,7 @@ import {
   telemetryWindowHours,
   telemetryWindows,
   type ObservabilitySnapshot,
+  type TelemetryFailure,
   type TelemetryGroup,
   type TelemetrySelection,
 } from '@visomi-stack/web-shared-observability/lib/jaeger-traces';
@@ -31,9 +32,35 @@ import { FeatureCharts } from './feature-charts/feature-charts';
 
 const snapshotPath = '/api/admin/observability';
 
+function byFeature(groups: readonly TelemetryGroup[]) {
+  const features = new Map<TelemetryFeature, TelemetryGroup[]>();
+
+  for (const group of groups) {
+    const entry = features.get(group.feature) ?? [];
+
+    entry.push(group);
+    features.set(group.feature, entry);
+  }
+
+  return [...features.entries()];
+}
+
 @Component({
   selector: 'app-observability',
-  imports: [Alert, Button, Card, Code, Heading, Label, Text, DatePipe, FeatureCharts, ActivityTable, BrowserErrorPanel],
+  imports: [
+    Alert,
+    Button,
+    Card,
+    Code,
+    Heading,
+    Label,
+    Text,
+    DatePipe,
+    DecimalPipe,
+    FeatureCharts,
+    ActivityTable,
+    BrowserErrorPanel,
+  ],
   templateUrl: './observability.html',
   styleUrl: './observability.css',
 })
@@ -72,20 +99,15 @@ export class Observability {
 
     return this.snapshotResource.error() ? { state: 'query_error' } : this.snapshotResource.value();
   });
+  protected readonly backendByFeature = computed(() => {
+    const result = this.snapshot();
+
+    return result?.state === 'ready' ? byFeature(result.backend.groups) : [];
+  });
   protected readonly usageByFeature = computed(() => {
     const result = this.snapshot();
-    const features = new Map<TelemetryFeature, TelemetryGroup[]>();
 
-    if (result?.state === 'ready') {
-      for (const group of result.usage.groups) {
-        const groups = features.get(group.feature) ?? [];
-
-        groups.push(group);
-        features.set(group.feature, groups);
-      }
-    }
-
-    return [...features.entries()];
+    return result?.state === 'ready' ? byFeature(result.usage.groups) : [];
   });
 
   protected readonly loaderClasses = loader.classes();
@@ -104,10 +126,19 @@ export class Observability {
     site: $localize`:@@observabilityFeatureSite:Website`,
     social_images: $localize`:@@observabilityFeatureSocialImages:Social images`,
   } satisfies Record<TelemetryFeature, string>;
-  protected readonly outcomeLabels = {
+  protected readonly failureLabels = {
     error: $localize`:@@observabilityFailed:Error`,
+    cancelled: $localize`:@@observabilityErrorCancelled:Cancelled`,
+    unavailable: $localize`:@@observabilityErrorUnavailable:Unavailable`,
+    internal: $localize`:@@observabilityErrorInternal:Internal error`,
+    invalid_request: $localize`:@@observabilityErrorInvalidRequest:Invalid request`,
+    unauthenticated: $localize`:@@observabilityErrorUnauthenticated:Unauthenticated`,
+    forbidden: $localize`:@@observabilityErrorForbidden:Forbidden`,
+    not_found: $localize`:@@observabilityErrorNotFound:Not found`,
+    conflict: $localize`:@@observabilityErrorConflict:Conflict`,
+    rate_limited: $localize`:@@observabilityErrorRateLimited:Rate limited`,
     rejected: $localize`:@@observabilityRejected:Rejected`,
-  };
+  } satisfies Record<TelemetryFailure['category'], string>;
 
   protected changeWindow(value: string): void {
     const window = this.windows.find((candidate) => candidate === value);

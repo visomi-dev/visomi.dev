@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { aggregateTraces, matchingSpans, traceSearches } from './jaeger-traces';
+import { aggregateTraces, limitedSearchStart, matchingSpans, traceSearches } from './jaeger-traces';
 
 const traceId = 'a'.repeat(32);
 const privateMarker = 'SYNTHETIC_PRIVATE_ATTRIBUTE';
@@ -69,8 +69,8 @@ describe('Jaeger v3 trace aggregation', () => {
         },
       ],
       failures: [
-        { key: 'operation observability.example', feature: 'observability', outcome: 'error', traceId, at: 20_000 },
-        { key: 'operation observability.example', feature: 'observability', outcome: 'rejected', traceId, at: 19_000 },
+        { name: operation, feature: 'observability', category: 'error', count: 1, traceId, at: 20_000 },
+        { name: operation, feature: 'observability', category: 'rejected', count: 1, traceId, at: 19_000 },
       ],
     });
   });
@@ -102,11 +102,80 @@ describe('Jaeger v3 trace aggregation', () => {
     ]);
     expect(backend.series[1].buckets[1]).toMatchObject({ count: 2, failed: 1, notFound: 1, failureRate: 1, p50: 2 });
     expect(backend.series[1].buckets[3]).toMatchObject({ count: 2, failed: 0, notFound: 2, failureRate: 0, p95: 7 });
-    expect(backend.failures).toEqual([
-      { key: 'operation site.home', feature: 'site', outcome: 'rejected', traceId, at: 9_000 },
-      { key: 'operation api.unmatched', feature: 'api', outcome: 'rejected', traceId, at: 8_000 },
-      { key: 'operation site.home', feature: 'site', outcome: 'error', traceId, at: 3_000 },
+    expect(backend.failures).toMatchObject([
+      { name: 'site.home', feature: 'site', category: 'rejected', traceId, at: 9_000, count: 1 },
+      { name: 'api.unmatched', feature: 'api', category: 'rejected', traceId, at: 8_000, count: 1 },
+      { name: 'site.home', feature: 'site', category: 'not_found', traceId, at: 3_000, count: 1 },
     ]);
+  });
+
+  it('groups by operation and reviewed category, with a deterministic latest example', () => {
+    const request = (id: number, category: string, name = operation) =>
+      span(id, 'http.request', 1, [
+        attribute('operation', name),
+        attribute('outcome', 'rejected'),
+        attribute('error.category', category),
+      ]);
+    const latest = request(5, 'rate_limited');
+    const lowerTraceId = '1'.repeat(32);
+    const bestExample = { ...latest, traceId: lowerTraceId };
+    const fixture = envelope([
+      request(6, 'invalid_request'),
+      request(4, 'rate_limited', 'auth.session.read'),
+      request(2, 'rate_limited'),
+      request(3, privateMarker),
+      latest,
+      bestExample,
+      bestExample,
+    ]);
+
+    const { backend } = aggregateTraces(checked(fixture), catalog, { start: 0, end: 10_000 });
+
+    expect(backend.failures).toMatchObject([
+      { name: operation, category: 'invalid_request', count: 1, at: 6_000 },
+      {
+        key: 'operation observability.example rate_limited',
+        name: operation,
+        category: 'rate_limited',
+        count: 3,
+        at: 5_000,
+        traceId: lowerTraceId,
+      },
+      { name: 'auth.session.read', category: 'rate_limited', count: 1, at: 4_000 },
+      { name: operation, category: 'rejected', count: 1, at: 3_000 },
+    ]);
+    expect(JSON.stringify(backend)).not.toContain(privateMarker);
+  });
+
+  it('finds the capped cutoff from the latest matching span per trace', () => {
+    const matching = (id: number, name = operation) =>
+      span(id, 'http.request', 1, [attribute('operation', name), attribute('feature', 'observability')]);
+    const newerTrace = { ...matching(8), traceId: 'b'.repeat(32) };
+    const olderTrace = [matching(1), matching(4), matching(9, 'auth.session.read'), matching(11)];
+    const filters = { operation, feature: 'observability' };
+
+    expect(limitedSearchStart(olderTrace, filters, 1, 10, 2)).toBeUndefined();
+    expect(limitedSearchStart([...olderTrace, newerTrace], filters, 1, 10, 2)).toBe(5);
+    expect(limitedSearchStart([matching(9, 'auth.session.read'), newerTrace], filters, 1, 10, 2)).toBe(10);
+  });
+
+  it('keeps bucket starts inside a short range and assigns boundary events to the next bucket', () => {
+    const request = span(2, 'http.request', 1, [attribute('operation', operation), attribute('outcome', 'success')]);
+    const at = (micros: number, spanId: string) => ({
+      ...request,
+      spanId: spanId.repeat(16),
+      startTimeUnixNano: String(micros * 1_000),
+    });
+
+    const { backend } = aggregateTraces([at(1_083, '1'), at(1_084, '2'), at(2_001, '3'), at(2_002, '4')], catalog, {
+      start: 1_000,
+      end: 2_001,
+    });
+    const [{ buckets }] = backend.series;
+
+    expect(buckets[0]).toMatchObject({ at: 1_000, count: 1 });
+    expect(buckets[1]).toMatchObject({ at: 1_084, count: 1 });
+    expect(buckets.at(-1)).toMatchObject({ at: 1_918, count: 1 });
   });
 
   it('uses the reported browser duration, and drops private or malformed names, IDs and times', () => {

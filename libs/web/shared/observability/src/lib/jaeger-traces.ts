@@ -26,6 +26,20 @@ export type TelemetrySelection = { window: TelemetryWindow; feature?: TelemetryF
 const bucketCount = 12;
 
 const httpOutcomes = ['success', 'rejected', 'cancelled', 'error'] as const;
+
+export const telemetryFailureCategories = [
+  'cancelled',
+  'unavailable',
+  'internal',
+  'invalid_request',
+  'unauthenticated',
+  'forbidden',
+  'not_found',
+  'conflict',
+  'rate_limited',
+  'rejected',
+  'error',
+] as const;
 const traceIdPattern = /^(?!0+$)[a-f0-9]{32}$/;
 const spanIdPattern = /^(?!0+$)[a-f0-9]{16}$/;
 const timestampPattern = /^\d{1,20}$/;
@@ -33,8 +47,10 @@ const timestampPattern = /^\d{1,20}$/;
 export type TelemetryKind = 'operation' | 'flow' | 'event';
 export type TelemetryFailure = {
   key: string;
+  name: string;
   feature: TelemetryFeature;
-  outcome: 'rejected' | 'error';
+  category: (typeof telemetryFailureCategories)[number];
+  count: number;
   traceId: string;
   at: number;
 };
@@ -71,10 +87,14 @@ export type BrowserErrorRow = Omit<BrowserErrorReport, 'correlation'> & {
 export const browserErrorLimit = 50;
 
 export type ObservabilitySnapshot =
-  { state: 'disabled' } | { state: 'query_error' } | ({ state: 'ready'; limited: boolean } & TelemetrySummary);
+  | { state: 'disabled' }
+  | { state: 'query_error' }
+  | ({ state: 'ready' } & TelemetrySummary &
+      ({ limited: false } | { limited: true; coveredRange: { start: number; end: number } | null }));
 
 type Event = Pick<TelemetryGroup, 'feature' | 'kind' | 'name'> & {
   outcome: (typeof httpOutcomes)[number] | 'not_found';
+  category?: TelemetryFailure['category'];
   durationMs?: number;
 };
 type Counts = Pick<TelemetryMetrics, 'count' | 'failed' | 'cancelled' | 'notFound'> & { durations: number[] };
@@ -139,6 +159,46 @@ function spanIdentity(span: Record<string, unknown>) {
   return undefined;
 }
 
+/** Returns the first covered millisecond, or the end when a capped search has no usable interval. */
+export function limitedSearchStart(
+  spans: readonly Record<string, unknown>[],
+  attributes: Readonly<Record<string, string>>,
+  start: number,
+  end: number,
+  depth: number,
+): number | undefined {
+  const traceIds = new Set(spans.map((span) => span['traceId']));
+
+  if (traceIds.size < depth) {
+    return undefined;
+  }
+
+  const filters = Object.entries(attributes);
+  const latestByTrace = new Map<string, number>();
+
+  for (const span of spans) {
+    const identity = spanIdentity(span);
+
+    if (
+      identity &&
+      identity.at >= start * 1_000 &&
+      identity.at <= end * 1_000 &&
+      filters.every(([key, value]) => attribute(span['attributes'], key) === value)
+    ) {
+      const { traceId, at } = identity;
+
+      latestByTrace.set(traceId, Math.max(at, latestByTrace.get(traceId) ?? at));
+    }
+  }
+
+  if (latestByTrace.size !== traceIds.size) {
+    return end;
+  }
+
+  // Badger ranks traces by their latest matching span. Skip the cutoff millisecond, where omitted traces can tie.
+  return Math.floor(Math.min(...latestByTrace.values()) / 1_000) + 1;
+}
+
 function emptyCounts(): Counts {
   return { count: 0, failed: 0, cancelled: 0, notFound: 0, durations: [] };
 }
@@ -173,7 +233,7 @@ function metrics({ durations, ...counts }: Counts): TelemetryMetrics {
 
 function collectSection() {
   const groups = new Map<string, Pick<Event, 'feature' | 'kind' | 'name'> & { counts: Counts }>();
-  const failures: TelemetryFailure[] = [];
+  const failures = new Map<string, TelemetryFailure>();
 
   return {
     add(event: Event, { traceId, at }: { traceId: string; at: number }): void {
@@ -185,7 +245,23 @@ function collectSection() {
       groups.set(key, group);
 
       if (outcome === 'error' || outcome === 'rejected') {
-        failures.push({ key, feature, outcome, traceId, at });
+        const category = event.category ?? outcome;
+        const failureKey = `${key} ${category}`;
+        const previous = failures.get(failureKey);
+        const example =
+          !previous || at > previous.at || (at === previous.at && traceId < previous.traceId)
+            ? { at, traceId }
+            : previous;
+
+        failures.set(failureKey, {
+          key: failureKey,
+          feature,
+          name,
+          category,
+          count: (previous?.count ?? 0) + 1,
+          at: example.at,
+          traceId: example.traceId,
+        });
       }
     },
     summary(): TelemetrySection {
@@ -193,7 +269,7 @@ function collectSection() {
         groups: [...groups.entries()]
           .sort(([a, first], [b, second]) => first.feature.localeCompare(second.feature) || a.localeCompare(b))
           .map(([key, { counts, ...group }]) => ({ key, ...group, ...metrics(counts) })),
-        failures: failures.sort((a, b) => b.at - a.at || a.traceId.localeCompare(b.traceId)),
+        failures: [...failures.values()].sort((a, b) => b.at - a.at || a.key.localeCompare(b.key)),
       };
     },
   };
@@ -210,9 +286,9 @@ export function aggregateTraces(
   const operations = new Set<string>();
   const series = new Map<TelemetryFeature, Counts[]>();
   const seen = new Set<string>();
-  const width = Math.max(1, Math.ceil((end - start) / bucketCount));
+  const duration = end - start;
 
-  for (const span of spans) {
+  for (const span of duration > 0 ? spans : []) {
     const identity = spanIdentity(span);
 
     if (!identity || identity.at < start || identity.at > end || seen.has(identity.id)) {
@@ -249,7 +325,7 @@ export function aggregateTraces(
       backend.add(event, identity);
 
       const buckets = series.get(event.feature) ?? Array.from({ length: bucketCount }, emptyCounts);
-      const index = Math.min(bucketCount - 1, Math.floor((identity.at - start) / width));
+      const index = Math.min(bucketCount - 1, Math.floor(((identity.at - start) * bucketCount) / duration));
 
       tally(buckets[index], event);
       series.set(event.feature, buckets);
@@ -264,7 +340,10 @@ export function aggregateTraces(
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([name, buckets]) => ({
           feature: name,
-          buckets: buckets.map((counts, index) => ({ at: start + index * width, ...metrics(counts) })),
+          buckets: buckets.map((counts, index) => ({
+            at: start + Math.ceil((index * duration) / bucketCount),
+            ...metrics(counts),
+          })),
         })),
     },
     usage: usage.summary(),
@@ -315,13 +394,20 @@ function classifyBackend(
     durationMs !== undefined
   ) {
     const status = attribute(attributes, 'http.response.status_code') ?? attribute(attributes, 'http.status_code');
+    const category = attribute(attributes, 'error.category');
     const notFound =
       name === 'http.request' &&
       isPublicPageOperation(operation) &&
-      (status === 404 ||
-        (status === undefined && outcome === 'rejected' && attribute(attributes, 'error.category') === 'not_found'));
+      (status === 404 || (status === undefined && outcome === 'rejected' && category === 'not_found'));
 
-    return { kind: 'operation', feature, name: operation, outcome: notFound ? 'not_found' : outcome, durationMs };
+    return {
+      kind: 'operation',
+      feature,
+      name: operation,
+      outcome: notFound ? 'not_found' : outcome,
+      category: includesValue(telemetryFailureCategories, category) ? category : undefined,
+      durationMs,
+    };
   }
 
   return undefined;
