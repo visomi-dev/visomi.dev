@@ -161,6 +161,7 @@ export function createBrowserTelemetry(options: {
 
       next();
     },
+    restrictPost,
     rateLimit({
       windowMs: 60000,
       limit: 120,
@@ -170,7 +171,6 @@ export function createBrowserTelemetry(options: {
       legacyHeaders: false,
       message: { error: 'telemetry_limited' },
     }),
-    restrictPost,
     parseJson,
     (request, response) => {
       if (!isBrowserActivity(request.body) || !options.assets[browserActivityApplication(request.body)]) {

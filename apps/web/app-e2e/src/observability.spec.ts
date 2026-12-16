@@ -144,6 +144,8 @@ test('loads live traces and runs a synthetic example with and without sharing', 
 
   await expect(drilldown.locator('option[value="observability.example"]')).toBeAttached();
 
+  await expect(drilldown.locator('option[value="observability.snapshot"]')).toBeAttached();
+
   await drilldown.selectOption('observability.example');
 
   await page.getByRole('combobox', { name: 'Time window' }).selectOption('1h');
@@ -151,6 +153,8 @@ test('loads live traces and runs a synthetic example with and without sharing', 
   await expect(drilldown).toHaveValue('observability.example');
 
   await expect(page.getByRole('img', { name: 'Observability Latency (ms)' })).toBeVisible();
+
+  await expect(drilldown.locator('option[value="observability.snapshot"]')).toBeAttached();
 
   await page.getByText('View chart data by bucket (UTC)').press('Enter');
 

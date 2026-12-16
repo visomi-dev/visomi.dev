@@ -34,6 +34,7 @@ import {
   outcome as approvedOutcome,
   runtimeEvent,
   service,
+  spanName,
   statusCode,
   version,
 } from './policy';
@@ -441,6 +442,11 @@ class ObservabilityRuntime implements Observability {
       }
 
       isolate(() => span?.setAttributes(attributes));
+      const name = spanName(operation, label);
+
+      if (name !== operation) {
+        isolate(() => span?.updateName(name));
+      }
 
       if (outcome !== 'aborted') {
         isolate(() => span?.setStatus({ code: outcome === 'success' ? SpanStatusCode.OK : SpanStatusCode.ERROR }));

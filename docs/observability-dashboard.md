@@ -18,9 +18,11 @@ The rate divides failures by all returned operations, including cancellations.
 Expand a chart’s data table to read individual bucket values. Empty buckets
 show zero volume and use a dash for rate and latency.
 
-Search depth is 100 traces per service and span-name pair. The dashboard
-flags any search that reaches that depth. All counts describe the returned
-sample. Jaeger’s storage configuration expires spans after 48 hours.
+Each of the six Jaeger searches returns up to 100 traces for its service,
+span name, time window, and applicable attribute filters. A trace can appear
+in more than one search and can contain multiple matching spans. The dashboard
+flags searches with 100 distinct matching trace IDs. All counts describe the
+returned sample. Jaeger’s storage configuration expires spans after 48 hours.
 [Jaeger storage settings](../.railway/jaeger.yaml)
 
 ## Snapshot contract
@@ -48,8 +50,12 @@ contain no snapshot data.
 
 The API runs six fixed searches. It searches `web-gateway` for
 `http.request`, `realtime.operation`, `frontend.usage`, `frontend.flow`, and
-`frontend.error`, and `worker` for `job.execute`. It matches each span to its
-search pair before validating its fields. Searches share a five-second
+`frontend.error`, and `worker` for `job.execute`. Static assets are exported
+as `http.asset` and stay outside those searches. When selected, the feature
+filters backend and browser activity searches, and the operation filters backend
+searches through Jaeger v3’s `query.attributes` parameter. Browser error searches
+use only the time window. The API also checks each returned span against its
+search pair and applies the selected filters during aggregation. Searches share a five-second
 deadline and a 2 MiB limit per response. The connection accepts a loopback or
 Railway-private HTTP(S) base URL. An optional Basic-auth username and password
 must be provided together. Trace ingestion and querying use separate settings.

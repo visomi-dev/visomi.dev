@@ -35,21 +35,12 @@ type SocialImageCardModel = SocialImageCardInput & {
   title: string;
 };
 
-type SocialImageJobContext = Readonly<{
-  version: 1;
-  requestId: string;
-  traceId: string;
-  spanId: string;
-}>;
-
 type GeneratePageSocialImageJob = {
-  traceContext?: SocialImageJobContext;
   runId?: string;
   target: SocialImageTarget;
 };
 
 type GenerateWebsiteSocialImagesJob = {
-  traceContext?: SocialImageJobContext;
   runId?: string;
   targets?: SocialImageTarget[];
 };

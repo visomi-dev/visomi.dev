@@ -788,6 +788,8 @@ importers:
         specifier: 4.6.6
         version: 4.6.6
 
+  apps/worker: {}
+
   libs/shared/social-images:
     dependencies:
       bullmq:

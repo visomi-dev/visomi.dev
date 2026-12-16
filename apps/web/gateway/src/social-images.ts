@@ -139,13 +139,15 @@ export function createSocialImageRuntime(observability?: Observability) {
       const traceContext = observability?.captureJobContext();
       const job = await queue.add(
         kind === 'page' ? GENERATE_PAGE_SOCIAL_IMAGE_JOB_NAME : GENERATE_WEBSITE_SOCIAL_IMAGES_JOB_NAME,
-        { ...data, ...(traceContext ? { traceContext } : {}) },
+        data,
         {
           jobId: id,
           attempts: 3,
           backoff: { type: 'exponential', delay: 1000 },
           removeOnComplete: { count: 100 },
           removeOnFail: { count: 100 },
+          // Older workers validate job.data with strict schemas.
+          ...(traceContext ? { telemetry: { metadata: JSON.stringify(traceContext) } } : {}),
         },
       );
 

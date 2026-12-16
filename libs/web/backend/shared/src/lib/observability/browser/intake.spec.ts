@@ -81,12 +81,13 @@ async function fixture(useClock = true, includeApp = false) {
       headers: {
         origin,
         'content-type': 'application/json',
-        'x-browser-telemetry': config.token,
         cookie: marker,
         authorization: `Bearer ${marker}`,
         'user-agent': marker,
         ...Object.fromEntries(
-          Object.entries(headers).filter((entry): entry is [string, string] => entry[1] !== undefined),
+          Object.entries({ 'x-browser-telemetry': config.token as string, ...headers }).filter(
+            (entry): entry is [string, string] => entry[1] !== undefined,
+          ),
         ),
       },
       body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -471,6 +472,22 @@ describe('browser feature activity intake', () => {
     ]);
     expect(spans.every((span) => !span.parentSpanContext && span.events.length === 0)).toBe(true);
     expect(JSON.stringify(spans.map(({ attributes }) => attributes))).not.toContain(marker);
+  });
+
+  it('keeps requests without a permit out of the shared activity budget', async () => {
+    const f = await fixture(false);
+
+    for (let index = 0; index < 121; index++) {
+      const denied = await f.send(usage, { 'x-browser-telemetry': undefined }, '/activity');
+
+      expect(denied.status).toBe(403);
+
+      await denied.text();
+    }
+
+    const accepted = await f.send(usage, {}, '/activity');
+
+    expect(accepted.status).toBe(202);
   });
 
   it('isolates the activity budget from error, configuration, and performance intake', async () => {

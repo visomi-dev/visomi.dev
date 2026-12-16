@@ -39,6 +39,7 @@ export const adminRoutes: Route[] = [
         path: 'observability',
         pathMatch: 'full',
         canActivate: [ownerGuard],
+        // Fetch the private snapshot after browser render with transfer caching disabled to keep it out of SSR HTML.
         loadComponent: () => import('./observability/observability').then((module) => module.Observability),
       },
       {

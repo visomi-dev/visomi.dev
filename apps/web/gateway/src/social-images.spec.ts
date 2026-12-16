@@ -6,6 +6,7 @@ import express from 'express';
 
 import { initializeObservability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
 import { httpObservability } from '@visomi-stack/web-backend-shared/lib/observability/middleware/http';
+import { socialImagePageInput, socialImageWebsiteInput } from '@visomi.dev/shared-social-images/validation';
 
 import { createSocialImageRuntime } from './social-images';
 
@@ -192,14 +193,15 @@ it('keeps explicit runs idempotent, supports enqueue-only calls and retries fail
     expect(awaitedResult2).toEqual({ jobId: 'synthetic-id', queued: true });
     const [enqueue] = app.spans();
 
-    expect(boundary.add.mock.calls[0][1]).toEqual({
-      ...data,
-      traceContext: {
-        traceId: enqueue.spanContext().traceId,
-        spanId: enqueue.spanContext().spanId,
-        requestId: queued.headers.get('x-request-id'),
-        version: 1,
-      },
+    const [, payload, options] = boundary.add.mock.calls[0];
+
+    expect(JSON.stringify(payload)).toBe(JSON.stringify(data));
+    expect(socialImagePageInput.parse(payload)).toEqual(data);
+    expect(JSON.parse(options.telemetry.metadata)).toEqual({
+      traceId: enqueue.spanContext().traceId,
+      spanId: enqueue.spanContext().spanId,
+      requestId: queued.headers.get('x-request-id'),
+      version: 1,
     });
     const duplicate = await fetch(app.origin + '/page?wait=false', {
       method: 'POST',
@@ -209,7 +211,7 @@ it('keeps explicit runs idempotent, supports enqueue-only calls and retries fail
 
     expect(duplicate.status).toBe(202);
     expect(boundary.add.mock.calls[0][2].jobId).toBe(boundary.add.mock.calls[1][2].jobId);
-    expect(boundary.add.mock.calls[0][1].traceContext).not.toEqual(boundary.add.mock.calls[1][1].traceContext);
+    expect(options.telemetry.metadata).not.toBe(boundary.add.mock.calls[1][2].telemetry.metadata);
     boundary.state.mockResolvedValueOnce('failed');
     const generated = await fetch(app.origin + '/website', {
       method: 'POST',
@@ -224,6 +226,12 @@ it('keeps explicit runs idempotent, supports enqueue-only calls and retries fail
       expect.objectContaining({ runId: expect.any(String) }),
       expect.objectContaining({ attempts: 3, removeOnFail: { count: 100 } }),
     );
+    const websitePayload = boundary.add.mock.lastCall![1];
+
+    expect(socialImageWebsiteInput.parse(websitePayload)).toEqual({
+      targets: [data.target],
+      runId: expect.any(String),
+    });
   } finally {
     await app.close();
   }
@@ -290,6 +298,7 @@ it('keeps the original queue payload when the internal route has no trace runtim
 
     expect(queued.status).toBe(202);
     expect(boundary.add.mock.calls[0][1]).toEqual(data);
+    expect(boundary.add.mock.calls[0][2]).not.toHaveProperty('telemetry');
   } finally {
     await app.close();
   }

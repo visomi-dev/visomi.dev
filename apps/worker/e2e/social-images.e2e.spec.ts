@@ -8,6 +8,9 @@ import { Queue, QueueEvents } from 'bullmq';
 import sharp from 'sharp';
 
 import { socialImageRedisOptions } from '@visomi.dev/shared-social-images/redis';
+import { socialImagePageInput } from '@visomi.dev/shared-social-images/validation';
+
+import packageJson from '../package.json';
 
 test('compiled gateway and worker validate, generate, deduplicate and recover after Redis interruption', async ({
   request,
@@ -90,6 +93,8 @@ test('compiled gateway and worker validate, generate, deduplicate and recover af
     const job = await queue.getJob(result.jobId);
 
     expect(job?.attemptsMade).toBe(1);
+    expect(JSON.stringify(job?.data)).toBe(JSON.stringify(data));
+    expect(socialImagePageInput.parse(job?.data)).toEqual(data);
 
     // Jobs created before trace propagation still execute, including the website variant.
     const legacy = await queue.add('generate-website-social-images', {
@@ -99,7 +104,7 @@ test('compiled gateway and worker validate, generate, deduplicate and recover af
     const legacyResult = await legacy.waitUntilFinished(events, 10000);
 
     expect(legacyResult.artifacts).toHaveLength(1);
-    const parent = job?.data.traceContext as { traceId: string; spanId: string };
+    const parent = JSON.parse(job!.opts.telemetry!.metadata!) as { traceId: string; spanId: string };
 
     expect(parent.traceId).toMatch(/^[a-f0-9]{32}$/);
 
@@ -134,7 +139,7 @@ test('compiled gateway and worker validate, generate, deduplicate and recover af
 
     expect(retriedResult.jobId).toBe(jobId);
 
-    const retryParent = retryJob!.data.traceContext as { traceId: string; spanId: string };
+    const retryParent = JSON.parse(retryJob!.opts.telemetry!.metadata!) as { traceId: string; spanId: string };
 
     await expect
       .poll(
@@ -174,6 +179,7 @@ test('compiled gateway and worker validate, generate, deduplicate and recover af
 
       for (const attempt of jobs) {
         expect(attempt.service).toBe('worker');
+        expect(attempt.version).toBe(packageJson.version);
         expect(attempt.parent).toBe(context.spanId);
         expect(attempt.attributes).toEqual({
           feature: 'social_images',
@@ -286,6 +292,7 @@ async function traceSpans(query: string, traceId: string) {
             id: span.spanId,
             parent: span.parentSpanId,
             service: attributes(resource.attributes)['service.name'],
+            version: attributes(resource.attributes)['service.version'],
             attributes: attributes(span.attributes),
           })),
         ),

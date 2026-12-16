@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { TelemetrySelection } from '@visomi-stack/web-shared-observability/lib/jaeger-traces';
+
 import { createObservabilityQuery } from '../src/observability/jaeger';
 
 import { syntheticJaegerTrace } from './support/jaeger';
@@ -45,6 +47,50 @@ describe('private Jaeger query', () => {
 
     expect(result).toEqual({ state: 'query_error' });
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each<{
+    selection: Omit<TelemetrySelection, 'window'>;
+    backend: Record<string, string> | null;
+    activity: Record<string, string> | null;
+  }>([
+    { selection: {}, backend: null, activity: null },
+    { selection: { feature: 'contact' }, backend: { feature: 'contact' }, activity: { feature: 'contact' } },
+    { selection: { operation: 'contact.submit' }, backend: { operation: 'contact.submit' }, activity: null },
+    {
+      selection: { feature: 'contact', operation: 'contact.submit' },
+      backend: { feature: 'contact', operation: 'contact.submit' },
+      activity: { feature: 'contact' },
+    },
+  ])('builds six fixed searches with attribute filters for $selection', async ({ selection, backend, activity }) => {
+    const fetch = vi.fn((_url: URL) => Response.json({ result: {} }));
+
+    vi.stubGlobal('fetch', fetch);
+
+    const result = await createObservabilityQuery(configured)({ window: '1h', ...selection });
+
+    expect(result.state).toBe('ready');
+    expect(fetch.mock.calls.map(([url]) => url.searchParams.get('query.searchDepth'))).toEqual(Array(6).fill('100'));
+    expect(
+      Object.fromEntries(
+        fetch.mock.calls.map(([url]) => {
+          const params = url.searchParams;
+          const attributes = params.get('query.attributes');
+
+          return [
+            `${params.get('query.serviceName')}/${params.get('query.operationName')}`,
+            attributes === null ? null : JSON.parse(attributes),
+          ];
+        }),
+      ),
+    ).toEqual({
+      'web-gateway/http.request': backend,
+      'web-gateway/realtime.operation': backend,
+      'web-gateway/frontend.flow': activity,
+      'web-gateway/frontend.usage': activity,
+      'web-gateway/frontend.error': null,
+      'worker/job.execute': backend,
+    });
   });
 
   it('marks the search limit and returns at most 20 recent failures', async () => {

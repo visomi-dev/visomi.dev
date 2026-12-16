@@ -142,7 +142,13 @@ it('labels compiled API and Astro responses without retaining route parameters, 
     expect(action.attributes).toMatchObject({ outcome: 'error', 'error.category': 'internal' });
     expect(loopback.attributes).toMatchObject({ 'http.response.status_code': 503 });
     expect(loopback.spanContext().traceId).not.toBe(action.spanContext().traceId);
-    expect(observed.every((span) => span.name === 'http.request' && span.events.length === 0)).toBe(true);
+    expect(observed.map(({ name }) => name)).toEqual([
+      ...cases.map(([, , , operation]) => (operation === 'site.asset' ? 'http.asset' : 'http.request')),
+      'http.request',
+      'http.request',
+      'http.request',
+    ]);
+    expect(observed.every((span) => span.events.length === 0)).toBe(true);
     const exported = JSON.stringify(observed.map(({ attributes }) => attributes));
 
     expect(exported).not.toContain(slug);

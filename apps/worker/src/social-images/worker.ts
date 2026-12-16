@@ -23,14 +23,14 @@ const operations = new Map<string, JobOperation>([
   [GENERATE_WEBSITE_SOCIAL_IMAGES_JOB_NAME, 'social_images.website.generate'],
 ]);
 
-function readJobData(data: unknown): { traceContext?: unknown; payload: unknown } {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    return { payload: data };
+function readTraceContext(metadata?: string): unknown {
+  if (typeof metadata === 'string' && metadata.length <= 256) {
+    try {
+      return JSON.parse(metadata);
+    } catch {
+      // Invalid telemetry metadata does not affect job execution.
+    }
   }
-
-  const { traceContext, ...payload } = data as Record<string, unknown>;
-
-  return { traceContext, payload };
 }
 
 const startSocialImageWorker = (observability: Observability) => {
@@ -38,12 +38,9 @@ const startSocialImageWorker = (observability: Observability) => {
   const worker = new Worker<GeneratePageSocialImageJob | GenerateWebsiteSocialImagesJob>(
     SOCIAL_IMAGE_QUEUE_NAME,
     async (job) => {
-      // Keep the existing strict processor schemas for the domain payload.
-      const { traceContext, payload } = readJobData(job.data);
-
       return observability.runJob(
-        traceContext,
-        () => processSocialImageJob(job.name, payload, workerConfig.chromiumExecutablePath),
+        readTraceContext(job.opts.telemetry?.metadata),
+        () => processSocialImageJob(job.name, job.data, workerConfig.chromiumExecutablePath),
         operations.get(job.name),
       );
     },

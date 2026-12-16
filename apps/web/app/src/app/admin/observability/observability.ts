@@ -168,7 +168,12 @@ export class Observability {
       const selected = this.selection().operation;
       const available = result.backend.operations;
 
-      this.operations.set(selected && !available.includes(selected) ? [...available, selected] : available);
+      if (selected) {
+        // A filtered search only discovers the selected operation. Keep the feature's other options usable.
+        this.operations.update((previous) => [...new Set([...previous, ...available, selected])].sort());
+      } else {
+        this.operations.set(available);
+      }
     }
   });
 

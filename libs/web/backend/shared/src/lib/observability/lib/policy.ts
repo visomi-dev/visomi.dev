@@ -2,12 +2,17 @@ export type Service = 'web-api' | 'web-gateway' | 'web-app' | 'worker' | 'realti
 export type Environment = 'development' | 'test' | 'production' | 'unknown';
 export type Operation =
   'http.request' | 'job.execute' | 'realtime.operation' | 'frontend.error' | 'frontend.performance';
+
 export type Outcome = 'success' | 'client_error' | 'server_error' | 'aborted' | 'job_failed';
 export type RuntimeEvent = 'runtime.started' | 'runtime.stopped' | 'runtime.failed';
 export type ErrorCode = 'none' | 'startup_failed' | 'shutdown_failed' | 'shutdown_timeout';
 
 export type Correlation = Readonly<{ requestId: string; traceId: string; spanId: string }>;
 export type JobContext = Correlation & Readonly<{ version: 1 }>;
+
+export function spanName(operation: Operation, label?: string): Operation | 'http.asset' {
+  return operation === 'http.request' && (label === 'site.asset' || label === 'app.asset') ? 'http.asset' : operation;
+}
 
 export function environment(value: unknown): Environment {
   return value === 'development' || value === 'test' || value === 'production' ? value : 'unknown';

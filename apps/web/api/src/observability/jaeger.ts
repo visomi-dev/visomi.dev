@@ -81,7 +81,7 @@ export function createObservabilityQuery(environment: NodeJS.ProcessEnv) {
     try {
       const signal = AbortSignal.any([deadline.signal, AbortSignal.timeout(timeoutMs)]);
       const results = await Promise.all(
-        traceSearches.map((search) => fetchWindow(connection, search, start, end, signal)),
+        traceSearches.map((search) => fetchWindow(connection, search, selection, start, end, signal)),
       );
       const { backend, usage, browserErrors } = aggregateTraces(
         results.flatMap(({ spans }) => spans),
@@ -121,20 +121,36 @@ function operationFeature(value: unknown, name: BackendSpan) {
 async function fetchWindow(
   { endpoint, headers }: { endpoint: URL; headers: Headers },
   search: TraceSearch,
+  { feature, operation }: TelemetrySelection,
   start: number,
   end: number,
   signal: AbortSignal,
 ) {
   const url = new URL(endpoint);
 
-  url.search = new URLSearchParams({
+  const params = new URLSearchParams({
     'query.serviceName': search.service,
     'query.operationName': search.operation,
     'query.startTimeMin': new Date(start).toISOString(),
     'query.startTimeMax': new Date(end).toISOString(),
     'query.searchDepth': String(searchDepth),
     'query.rawTraces': 'true',
-  }).toString();
+  });
+  const attributes: Record<string, string> = {};
+
+  if (feature && search.operation !== 'frontend.error') {
+    attributes['feature'] = feature;
+  }
+
+  if (operation && !search.operation.startsWith('frontend.')) {
+    attributes['operation'] = operation;
+  }
+
+  if (Object.keys(attributes).length) {
+    params.set('query.attributes', JSON.stringify(attributes));
+  }
+
+  url.search = params.toString();
 
   const response = await fetch(url, { headers, signal, redirect: 'error' });
   const body = await readBoundedBody(response);

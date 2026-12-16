@@ -18,6 +18,7 @@ COPY apps/web/api/package.json ./apps/web/api/package.json
 COPY apps/web/gateway/package.json ./apps/web/gateway/package.json
 COPY apps/web/realtime/package.json ./apps/web/realtime/package.json
 COPY apps/web/edge/package.json ./apps/web/edge/package.json
+COPY apps/worker/package.json ./apps/worker/package.json
 COPY libs/shared/social-images/package.json ./libs/shared/social-images/package.json
 
 RUN HUSKY=0 pnpm install --frozen-lockfile

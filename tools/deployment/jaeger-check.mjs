@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { bcrypt } from 'hash-wasm';
 
+import { createObservabilityQuery } from '../../apps/web/api/src/observability/jaeger';
 import { jaegerImage, localJaeger } from '../testing/jaeger-compose';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -221,6 +222,15 @@ try {
 
   assert.equal(wrongPassword.status, 401, 'The receiver must reject an incorrect password');
   const gateway = await startGateway(receiver);
+  const contact = await fetch(`${gateway.origin}/api/contact/submissions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  });
+
+  assert.equal(contact.status, 422);
+
+  await contact.arrayBuffer();
 
   for (const [path, status] of [
     [`/missing/${marker}?secret=${marker}`, 404],
@@ -249,6 +259,7 @@ try {
   const browserConfiguration = await configurationResponse.json();
   const failedRequest = await fetch(`${gateway.origin}/api/auth/session`);
   const correlation = failedRequest.headers.get('x-telemetry-context');
+  const assetPaths = [];
 
   assert.ok(correlation, 'The gateway must issue its own signed correlation context');
   for (const [application, prefix] of [
@@ -258,6 +269,7 @@ try {
     const asset = browserConfiguration.assets.find((entry) => entry.path.startsWith(prefix));
 
     assert.ok(asset);
+    assetPaths.push(asset.path);
     const browserReport = await fetch(`${gateway.origin}/telemetry/errors`, {
       method: 'POST',
       headers: {
@@ -300,9 +312,20 @@ try {
 
     assert.equal(performanceReport.status, 202);
   }
+
+  // Fill more than one dashboard sample with requests to real compiled assets in both apps.
+  for (let index = 0; index < 104; index++) {
+    const response = await fetch(`${gateway.origin}${assetPaths[index % assetPaths.length]}`);
+
+    assert.equal(response.status, 200);
+
+    await response.arrayBuffer();
+  }
+
   const logs = await gateway.stop();
   const verifiedApplications = new Set();
   const performanceApplications = new Set();
+  const assetOperations = new Set();
   const readTrace = async (id) => {
     const response = await fetch(`${query}/api/v3/traces/${id}?raw_traces=true`);
     const body = await response.text();
@@ -328,7 +351,9 @@ try {
     for (const scope of trace.scopeSpans) {
       assert.equal(scope.scope.name, 'visomi-stack.operational');
       for (const span of scope.spans) {
-        assert.ok(['http.request', 'job.execute', 'frontend.error', 'frontend.performance'].includes(span.name));
+        assert.ok(
+          ['http.request', 'http.asset', 'job.execute', 'frontend.error', 'frontend.performance'].includes(span.name),
+        );
         assert.equal(span.events?.length ?? 0, 0, 'Application spans must not carry events or exceptions');
         assert.equal(span.links?.length ?? 0, 0);
 
@@ -362,7 +387,7 @@ try {
           }
         }
 
-        if (span.name === 'http.request') {
+        if (span.name === 'http.request' || span.name === 'http.asset') {
           const attributes = new Map(span.attributes.map(({ key, value }) => [key, value.stringValue]));
 
           assert.match(
@@ -371,6 +396,10 @@ try {
           );
           assert.match(attributes.get('operation'), /^[a-z_]+(?:\.[a-z_]+)+$/);
           assert.ok(attributes.has('error.category'));
+
+          if (span.name === 'http.asset') {
+            assetOperations.add(attributes.get('operation'));
+          }
         }
 
         assert.ok(!span.status?.message);
@@ -411,7 +440,57 @@ try {
   }
   assert.deepEqual([...verifiedApplications].sort(), ['web-app', 'web-site']);
   assert.deepEqual([...performanceApplications].sort(), ['web-app', 'web-site']);
+  assert.deepEqual([...assetOperations].sort(), ['app.asset', 'site.asset']);
   assert.ok(logs.some((log) => log.event === 'job.execute' && log.outcome === 'job_failed'));
+
+  const end = Date.now();
+  const findSpans = async (spanName, depth, attributes) => {
+    const endpoint = new URL(`${query}/api/v3/traces`);
+
+    endpoint.search = new URLSearchParams({
+      'query.serviceName': 'web-gateway',
+      'query.operationName': spanName,
+      'query.startTimeMin': new Date(end - 3_600_000).toISOString(),
+      'query.startTimeMax': new Date(end).toISOString(),
+      'query.searchDepth': String(depth),
+      ...(attributes ? { 'query.attributes': JSON.stringify(attributes) } : {}),
+    }).toString();
+
+    const response = await fetch(endpoint);
+    const body = await response.json();
+
+    if (response.status === 404) {
+      assert.equal(body.error?.message, 'No traces found');
+
+      return [];
+    }
+
+    assert.equal(response.status, 200);
+
+    return body.result.resourceSpans.flatMap(({ scopeSpans }) => scopeSpans.flatMap(({ spans }) => spans));
+  };
+  const assets = await findSpans('http.asset', 100);
+
+  assert.equal(new Set(assets.map(({ traceId }) => traceId)).size, 100);
+
+  // At depth one a valid feature/operation pair must surface the older request. A mismatched pair must return nothing.
+  const matches = await findSpans('http.request', 1, { feature: 'contact', operation: 'contact.submit' });
+
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].attributes.find(({ key }) => key === 'operation')?.value.stringValue, 'contact.submit');
+  const mismatched = await findSpans('http.request', 1, { feature: 'contact', operation: 'auth.session.read' });
+
+  assert.deepEqual(mismatched, []);
+
+  const dashboard = createObservabilityQuery({ JAEGER_QUERY_URL: query });
+
+  for (const selection of [{ window: '1h' }, { window: '1h', feature: 'contact', operation: 'contact.submit' }]) {
+    const snapshot = await dashboard(selection);
+
+    assert.equal(snapshot.state, 'ready');
+    assert.equal(snapshot.limited, false);
+    assert.equal(snapshot.backend.groups.find(({ name }) => name === 'contact.submit')?.count, 1);
+  }
 
   if (local) {
     await local.stopReceiver();
@@ -439,7 +518,7 @@ try {
   await eventually(() => readTrace(logs[0].traceId));
 
   console.log(
-    'Jaeger authentication, safe HTTP/job/browser traces, verified correlation, shutdown flush, receiver outage, persistence and 48h TTL configuration verified.',
+    'Jaeger authentication, safe traces, 104 asset responses, v3 attribute filtering, dashboard sample, correlation, shutdown flush, receiver outage, persistence and 48h TTL configuration verified.',
   );
 } catch (error) {
   if (!signal.aborted || (error !== signal.reason && error?.cause !== signal.reason)) {

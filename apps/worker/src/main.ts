@@ -1,11 +1,13 @@
 import { initializeObservability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
 
+import packageJson from '../package.json';
+
 import { startSocialImageWorker } from './social-images/worker';
 
 const bootstrap = async () => {
   const observability = initializeObservability({
     service: 'worker',
-    version: 'unknown',
+    version: packageJson.version,
     environment: process.env.NODE_ENV,
   });
 

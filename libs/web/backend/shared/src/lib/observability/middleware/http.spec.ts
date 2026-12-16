@@ -1,8 +1,10 @@
 import { EventEmitter } from 'node:events';
 
+import { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
+import { initializeObservability } from '../lib/observability';
 import type { Observability } from '../lib/observability';
 
 import { httpObservability, operationalErrorHandler, setHttpOperation } from './http';
@@ -62,6 +64,34 @@ describe('HTTP observability adapter', () => {
     expect(f.next).toHaveBeenCalledTimes(2);
     expect(f.finish).toHaveBeenCalledExactlyOnceWith('success', 200, 'contact.detail');
     expect(f.response.setHeader).toHaveBeenCalledOnce();
+  });
+
+  it.each(['site.asset', 'app.asset'] as const)('exports %s as one asset span', async (operation) => {
+    const { response } = fixture();
+    const spans = new InMemorySpanExporter();
+    const runtime = initializeObservability({
+      service: 'web-gateway',
+      version: '0.0.1',
+      spanExporter: spans,
+      destination: { write: () => undefined },
+    });
+    const instrumented = response as unknown as Response;
+
+    try {
+      httpObservability(runtime)({} as Request, instrumented, () => setHttpOperation(instrumented, operation));
+      response.emit('finish');
+      response.emit('close');
+
+      expect(spans.getFinishedSpans()).toEqual([
+        expect.objectContaining({
+          name: 'http.asset',
+          parentSpanContext: undefined,
+          attributes: expect.objectContaining({ operation, outcome: 'success', 'http.response.status_code': 200 }),
+        }),
+      ]);
+    } finally {
+      await runtime.shutdown();
+    }
   });
 
   it('continues without adding a header when correlation is unavailable', () => {
