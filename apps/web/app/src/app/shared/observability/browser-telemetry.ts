@@ -51,6 +51,10 @@ export class BrowserTelemetry {
     });
   }
 
+  exampleTimer(): ((outcome: BrowserActivityOutcome) => void) | undefined {
+    return this.reporter?.exampleTimer();
+  }
+
   passwordSignInTimer(): ((outcome: BrowserActivityOutcome) => void) | undefined {
     return this.reporter?.passwordSignInTimer();
   }
@@ -65,7 +69,7 @@ function navigationUsage(path: string): BrowserUsageEvent | undefined {
     return 'auth_opened';
   }
 
-  if (path === '/admin/metrics') {
+  if (path === '/admin/observability') {
     return 'observability_opened';
   }
 

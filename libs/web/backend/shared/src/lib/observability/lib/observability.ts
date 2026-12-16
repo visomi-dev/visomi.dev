@@ -12,7 +12,7 @@ import pino from 'pino';
 import type { DestinationStream, Logger } from 'pino';
 
 import {
-  browserUsageFeature,
+  browserActivityFeature,
   isBrowserActivity,
   type BrowserActivity,
 } from '@visomi-stack/web-shared-observability/lib/activity';
@@ -256,7 +256,7 @@ class ObservabilityRuntime implements Observability {
         this.tracer
           .startSpan(
             'frontend.usage',
-            { attributes: { feature: browserUsageFeature(report.event), event: report.event } },
+            { attributes: { feature: browserActivityFeature(report), event: report.event } },
             ROOT_CONTEXT,
           )
           .end();
@@ -267,7 +267,12 @@ class ObservabilityRuntime implements Observability {
       const span = this.tracer.startSpan(
         'frontend.flow',
         {
-          attributes: { feature: 'auth', flow: report.flow, outcome: report.outcome, duration_ms: report.durationMs },
+          attributes: {
+            feature: browserActivityFeature(report),
+            flow: report.flow,
+            outcome: report.outcome,
+            duration_ms: report.durationMs,
+          },
         },
         ROOT_CONTEXT,
       );

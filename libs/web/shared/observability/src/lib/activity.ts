@@ -14,14 +14,22 @@ const outcomes = ['success', 'cancelled', 'error'] as const;
 
 export type BrowserUsageEvent = keyof typeof usageFeatures;
 export type BrowserActivityOutcome = (typeof outcomes)[number];
+const flowFeatures = { signin_password: 'auth', telemetry_example: 'observability' } as const;
+const flows = new Set(Object.keys(flowFeatures));
+
+export type BrowserFlow = keyof typeof flowFeatures;
 export type BrowserActivity =
   | { kind: 'usage'; event: BrowserUsageEvent }
-  | { kind: 'flow'; flow: 'signin_password'; outcome: BrowserActivityOutcome; durationMs: number };
+  | { kind: 'flow'; flow: BrowserFlow; outcome: BrowserActivityOutcome; durationMs: number };
 
 export const maximumActivityDurationMs = 3_600_000;
 
 export function browserUsageFeature(event: BrowserUsageEvent): TelemetryFeature {
   return usageFeatures[event];
+}
+
+export function browserActivityFeature(activity: BrowserActivity): TelemetryFeature {
+  return activity.kind === 'usage' ? browserUsageFeature(activity.event) : flowFeatures[activity.flow];
 }
 
 export function browserActivityApplication(activity: BrowserActivity): BrowserApplication {
@@ -51,7 +59,8 @@ export function isBrowserActivity(value: unknown): value is BrowserActivity {
 
   return (
     kind === 'flow' &&
-    flow === 'signin_password' &&
+    typeof flow === 'string' &&
+    flows.has(flow) &&
     keys.length === 4 &&
     ['kind', 'flow', 'durationMs', 'outcome'].every((key) => keys.includes(key)) &&
     outcomes.some((allowed) => outcome === allowed) &&

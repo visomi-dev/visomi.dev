@@ -15,7 +15,7 @@ function invoke(url: string, incoming: Request | null, method = 'GET') {
 }
 
 describe('private API SSR transport', () => {
-  it.each(['/api/contact/session', '/api/contact/submissions', '/api/contact/submissions/123', '/api/private/metrics'])(
+  it.each(['/api/contact/session', '/api/contact/submissions', '/api/contact/submissions/123'])(
     'forwards the request cookie only to the same-origin read endpoint %s',
     (path) => {
       const { next } = invoke(
@@ -38,6 +38,8 @@ describe('private API SSR transport', () => {
     'https://attacker.invalid/api/contact/session',
     '//attacker.invalid/api/contact/session',
     '/api/auth/session',
+    '/api/admin/observability',
+    '/api/admin/observability/example',
     '/api/contact/submissions/..',
     '/api/contact/submissions/%2e%2e',
     '/api/contact/submissions/..\\..\\auth\\session',

@@ -64,8 +64,8 @@ export class AdminShell {
       icon: 'M3 5h18v14H3zM3 5l9 8 9-8',
     },
     {
-      path: '/admin/metrics',
-      label: $localize`:@@metricsHeroTitle:Technical metrics`,
+      path: '/admin/observability',
+      label: $localize`:@@observabilityTitle:Observability`,
       icon: 'M3 3v18h18M8 16v-4m5 4V8m5 8V5',
     },
     {

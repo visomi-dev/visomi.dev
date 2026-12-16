@@ -7,7 +7,6 @@ import express, {
   type RequestHandler,
 } from 'express';
 
-import { otlpReceiver } from '@visomi-stack/web-backend-shared/lib/observability/lib/otlp';
 import { HttpError } from '@visomi-stack/web-backend-shared/lib/http/http-error';
 import type { createBrowserTelemetry } from '@visomi-stack/web-backend-shared/lib/observability/browser/intake';
 import {
@@ -21,10 +20,6 @@ import {
 } from '@visomi-stack/web-backend-shared/lib/observability/middleware/http';
 import { securityHeaders } from '@visomi-stack/web-backend-shared/lib/http/security-headers';
 import type { Observability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
-import {
-  createPrivateMetrics,
-  type PrivateMetrics,
-} from '@visomi-stack/web-backend-shared/lib/observability/lib/private-metrics';
 import type { DatabaseResource } from '@visomi-stack/backend-shared/lib/database/database';
 import type { VisitAnalytics } from '@visomi-stack/web-backend-shared/lib/analytics/visits';
 
@@ -49,24 +44,15 @@ export function createGatewayApp(options: {
   application?: ApplicationModule;
   auth?: EmbeddedAuthentication;
   observability?: Observability;
-  privateMetrics?: PrivateMetrics;
-  browserTelemetry?: Pick<ReturnType<typeof createBrowserTelemetry>, 'context' | 'router'> &
-    Partial<Pick<ReturnType<typeof createBrowserTelemetry>, 'diagnostics'>>;
+  browserTelemetry?: Pick<ReturnType<typeof createBrowserTelemetry>, 'context' | 'router'>;
   trustProxy?: string[] | 1;
   helmetMode?: 'managed' | 'inherited';
   errorMode?: 'managed' | 'inherited';
 }) {
   const app = express();
   const errors = pageErrors(options.site?.clientDirectory);
-  const privateMetrics =
-    options.privateMetrics ??
-    createPrivateMetrics({
-      scope: 'web-gateway',
-      traceExportEnabled: Boolean(otlpReceiver(process.env)),
-    });
 
   app.disable('x-powered-by');
-  app.use(privateMetrics.middleware);
 
   if (options.trustProxy) {
     app.set('trust proxy', options.trustProxy);
@@ -172,13 +158,6 @@ export function createGatewayApp(options: {
       auth: options.auth,
       observability: options.observability,
       visits: options.visits,
-      privateMetrics: {
-        middleware: privateMetrics.middleware,
-        snapshot: () => ({
-          ...privateMetrics.snapshot(),
-          browserErrors: options.browserTelemetry?.diagnostics?.() ?? null,
-        }),
-      },
     }),
   );
 

@@ -6,7 +6,6 @@ import type { MailTransport } from '@visomi-stack/backend-shared/lib/mail/smtp';
 import type { RealtimePublisher } from '@visomi-stack/backend-shared/lib/realtime';
 import type { Observability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
 import type { VisitAnalytics } from '@visomi-stack/web-backend-shared/lib/analytics/visits';
-import type { PrivateMetrics } from '@visomi-stack/web-backend-shared/lib/observability/lib/private-metrics';
 
 import type { AuthSnapshot } from './application-module';
 
@@ -26,7 +25,6 @@ export type ApiModule = {
   apiOperationRoutes: RequestHandler;
   createApp(options: {
     observability?: Observability;
-    privateMetrics?: PrivateMetrics;
     visits?: Pick<VisitAnalytics, 'summary'>;
     basePath?: string;
     pool?: Pool;

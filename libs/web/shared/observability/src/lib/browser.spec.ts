@@ -46,9 +46,9 @@ describe('browser error capture policy', () => {
     ['/app/en/admin/auth/sign-in', 'admin_sign_in'],
     ['/app/es/admin/dashboard', 'admin_dashboard'],
     ['/app/es/admin/contacts/123', 'admin_contact'],
-    ['/app/en/admin/metrics', 'admin_metrics'],
+    ['/app/en/admin/observability', 'admin_observability'],
     ['/app/en/admin/contacts/' + marker, 'unknown'],
-    ['/app/en/admin/metrics/' + marker, 'unknown'],
+    ['/app/en/admin/observability/' + marker, 'unknown'],
   ])('uses a fixed screen category for %s', (path, screen) => {
     expect(browserScreen(path)).toBe(screen);
   });

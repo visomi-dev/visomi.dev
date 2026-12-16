@@ -33,5 +33,4 @@ follow the database operator's retention policy. The implementation uses no
 external provider or additional datastore.
 
 The portfolio protects the API and SSR report with the existing verified
-owner guard and private/no-store. Technical metrics and error reports keep
-their separate storage and retention.
+owner guard and private/no-store. The Observability dashboard reads a separate trace sample from Jaeger. [Dashboard retention](../observability-dashboard.md)

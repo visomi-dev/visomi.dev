@@ -32,21 +32,15 @@ test('the owner can compare public page views without collecting URLs or exposin
   expect(denied.status()).toBe(403);
   expect(denied.headers()['cache-control']).toContain('no-store');
 
-  await page.context().addCookies([cookie('metricsOwner')]);
+  await page.context().addCookies([cookie('observabilityOwner')]);
 
-  const localMetrics = await page.request.get('/api/private/metrics');
+  const snapshot = await page.request.get('/api/admin/observability');
 
-  expect(localMetrics.status()).toBe(200);
-  expect(localMetrics.headers()['cache-control']).toContain('no-store');
+  expect(snapshot.status()).toBe(200);
+  expect(snapshot.headers()['cache-control']).toContain('no-store');
+  const queryState = await snapshot.json();
 
-  const localMetricsBody = await localMetrics.json();
-
-  expect(localMetricsBody).toMatchObject({
-    enabled: true,
-    scope: 'web-gateway',
-    traceExportEnabled: false,
-    metrics: { requests: expect.any(Number) },
-  });
+  expect(queryState).toEqual({ state: 'disabled' });
 
   const received: unknown[] = [];
 
@@ -150,7 +144,7 @@ for (const [source, index, thanks] of [
     await context.addCookies([
       {
         name: '__Host-visomi.sid',
-        value: encodeURIComponent(cookies[`metricsOwner-${browserName}`]),
+        value: encodeURIComponent(cookies[`observabilityOwner-${browserName}`]),
         url: baseURL!,
         httpOnly: true,
         secure: true,
@@ -199,11 +193,11 @@ for (const [source, index, thanks] of [
 
     await settings.goto('/privacy/');
 
-    await Promise.all([page.goto('/es/'), admin.goto('/app/en/admin/metrics')]);
+    await Promise.all([page.goto('/es/'), admin.goto('/app/en/admin/observability')]);
 
-    await expect(admin.getByRole('heading', { name: 'Technical metrics' })).toBeVisible();
+    await expect(admin.getByRole('heading', { name: 'Observability' })).toBeVisible();
 
-    await expect(admin.getByText('Private trace export is off.')).toBeVisible();
+    await expect(admin.getByText('Jaeger querying is disabled.')).toBeVisible();
 
     await expect(adminShare).toBeVisible();
 

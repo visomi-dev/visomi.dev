@@ -73,7 +73,7 @@ it.each([
   ['/app/en/admin/dashboard', 'app.contacts.render'],
   ['/app/en/admin/contacts/synthetic', 'app.contact.render'],
   ['/app/es/admin/visits/', 'app.visits.render'],
-  ['/app/en/admin/metrics', 'app.observability.render'],
+  ['/app/en/admin/observability', 'app.observability.render'],
   ['/app/en/admin/future', 'app.unmatched'],
   ['/app/en/missing', 'app.unmatched'],
 ])('classifies %s as %s', (path, operation) => {

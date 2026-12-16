@@ -1,12 +1,7 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import type { Pool } from 'pg';
 
-import { otlpReceiver } from '@visomi-stack/web-backend-shared/lib/observability/lib/otlp';
 import { currentObservability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
-import {
-  createPrivateMetrics,
-  type PrivateMetrics,
-} from '@visomi-stack/web-backend-shared/lib/observability/lib/private-metrics';
 import { HttpError } from '@visomi-stack/web-backend-shared/lib/http/http-error';
 import { httpErrorHandler } from '@visomi-stack/web-backend-shared/lib/http/http-error-handler';
 import { httpObservability } from '@visomi-stack/web-backend-shared/lib/observability/middleware/http';
@@ -22,6 +17,7 @@ import { createContactRouter } from './contact/router';
 import { createContactRepository, type ContactRepository } from './contact/repository';
 import { requireOwner, type OwnerConfig } from './contact/owner';
 import type { AuthRuntime } from './auth/runtime';
+import { createObservabilityRouter, observabilityPath } from './observability/router';
 import { apiContracts, createOpenApiDocument, documentationContract, homeContract } from './openapi';
 
 export { createAuthentication } from './auth/runtime';
@@ -36,7 +32,6 @@ export const apiOperationRoutes = operationRoutes(
     ),
     ['GET', '/health', 'api.health'],
     ['GET', '/ready', 'api.ready'],
-    ['GET', '/private/metrics', 'observability.legacy_metrics'],
     ['GET', '/private/visits', 'observability.visits.summary'],
   ],
   'api.unmatched',
@@ -44,7 +39,6 @@ export const apiOperationRoutes = operationRoutes(
 
 export type AppOptions = {
   observability?: Observability;
-  privateMetrics?: PrivateMetrics;
   visits?: Pick<VisitAnalytics, 'summary'>;
   pool?: Pool;
   contact?: ContactRepository;
@@ -61,15 +55,9 @@ export function createApp(options: AppOptions = {}) {
   const app = express();
   const document = createOpenApiDocument(options.basePath);
   const observability = options.observability ?? currentObservability();
-  const privateMetrics =
-    options.privateMetrics ??
-    createPrivateMetrics({
-      scope: 'web-api',
-      traceExportEnabled: Boolean(otlpReceiver(process.env)),
-    });
+  const owner = options.owner ?? { email: process.env['OWNER_EMAIL'], userId: process.env['OWNER_USER_ID'] };
 
   app.disable('x-powered-by');
-  app.use(privateMetrics.middleware);
 
   if (options.trustProxy) {
     app.set('trust proxy', options.trustProxy);
@@ -116,42 +104,23 @@ export function createApp(options: AppOptions = {}) {
     );
   }
 
-  app.get(
-    '/private/metrics',
-    requireOwner(
-      options.owner ?? {
-        email: process.env['OWNER_EMAIL'],
-        userId: process.env['OWNER_USER_ID'],
-      },
-    ),
-    (_request, response) => response.json(privateMetrics.snapshot()),
-  );
+  app.use(observabilityPath, createObservabilityRouter(owner, process.env));
 
-  app.get(
-    '/private/visits',
-    requireOwner(options.owner ?? { email: process.env['OWNER_EMAIL'], userId: process.env['OWNER_USER_ID'] }),
-    async (request, response) => {
-      const period = request.query['period'];
+  app.get('/private/visits', requireOwner(owner), async (request, response) => {
+    const period = request.query['period'];
 
-      if (period !== '7' && period !== '30') {
-        response.status(400).json({ error: 'invalid_period' });
+    if (period !== '7' && period !== '30') {
+      response.status(400).json({ error: 'invalid_period' });
 
-        return;
-      }
+      return;
+    }
 
-      const summary = await options.visits?.summary(period === '7' ? 7 : 30);
+    const summary = await options.visits?.summary(period === '7' ? 7 : 30);
 
-      response.json(summary ?? { state: 'disabled' });
-    },
-  );
+    response.json(summary ?? { state: 'disabled' });
+  });
 
-  app.use(
-    '/contact',
-    createContactRouter(
-      contact,
-      options.owner ?? { email: process.env['OWNER_EMAIL'], userId: process.env['OWNER_USER_ID'] },
-    ),
-  );
+  app.use('/contact', createContactRouter(contact, owner));
   routes.register(app, [
     { contract: documentationContract, handler: (_request, response) => response.json(document) },
     { contract: homeContract, handler: (_request, response) => response.json({ message: 'Hello API' }) },

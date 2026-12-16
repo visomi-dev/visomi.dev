@@ -36,7 +36,7 @@ test('reports reviewed site and Angular navigation with no URLs or opt-in backfi
   await page.context().addCookies([
     {
       name: '__Host-visomi.sid',
-      value: encodeURIComponent(cookies[`metricsOwner-${browserName}`]),
+      value: encodeURIComponent(cookies[`observabilityOwner-${browserName}`]),
       url: baseURL!,
       httpOnly: true,
       secure: true,
@@ -53,7 +53,7 @@ test('reports reviewed site and Angular navigation with no URLs or opt-in backfi
       { kind: 'usage', event: 'app_opened' },
     ]);
 
-  await page.getByRole('link', { name: 'Technical metrics' }).click();
+  await page.getByRole('link', { name: 'Observability' }).click();
 
   await expect
     .poll(() => events)

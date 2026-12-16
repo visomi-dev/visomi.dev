@@ -90,7 +90,7 @@ describe('HTTP observability integration', () => {
       ['POST', '/contact/submissions', 422, 'contact.submit', 'rejected', 'invalid_request'],
       ['HEAD', '/health', 200, 'api.health', 'success', 'none'],
       ['GET', '/ready', 503, 'api.ready', 'error', 'unavailable'],
-      ['GET', '/private/metrics', 401, 'observability.legacy_metrics', 'rejected', 'unauthenticated'],
+      ['GET', '/admin/observability', 401, 'observability.snapshot', 'rejected', 'unauthenticated'],
       ['GET', '/private/visits', 401, 'observability.visits.summary', 'rejected', 'unauthenticated'],
     ] as const;
 

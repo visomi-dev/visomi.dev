@@ -107,7 +107,7 @@ for (const locale of ['en', 'es'] as const) {
     await page.context().addCookies([
       {
         name: '__Host-visomi.sid',
-        value: encodeURIComponent(cookies[`metricsOwner-${browserName}`]),
+        value: encodeURIComponent(cookies[`observabilityOwner-${browserName}`]),
         url: baseURL!,
         httpOnly: true,
         secure: true,
@@ -115,7 +115,7 @@ for (const locale of ['en', 'es'] as const) {
       },
     ]);
 
-    await page.goto(`/app/${locale}/admin/metrics`);
+    await page.goto(`/app/${locale}/admin/observability`);
 
     const shell = page.locator('app-shell');
     const scroll = shell.locator('[data-slot="page-scroll"]');
@@ -257,7 +257,7 @@ for (const locale of ['en', 'es'] as const) {
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 844 });
 
-      for (const route of ['dashboard', 'visits', 'metrics']) {
+      for (const route of ['dashboard', 'visits', 'observability']) {
         const href = `/app/${locale}/admin/${route}`;
         const link = shell.locator(`a[appUI="nav-item"][href="${href}"]`).filter({ visible: true });
         const heading = page.getByRole('heading', { level: 1 });

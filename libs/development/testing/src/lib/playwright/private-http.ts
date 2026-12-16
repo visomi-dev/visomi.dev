@@ -24,6 +24,8 @@ export function registerPrivateApiTests(prefix: string): void {
 
     expect(schema.paths['/auth/password/sign-up']).toBeUndefined();
     expect(schema.paths['/contact/submissions']).toBeDefined();
+    expect(schema.paths['/admin/observability'].get.operationId).toBe('observability_snapshot');
+    expect(schema.paths['/admin/observability/example'].get.operationId).toBe('observability_example');
   });
 
   test('public contact input is validated and malformed/oversized payloads remain private', async ({ request }) => {
@@ -102,5 +104,38 @@ export function registerPrivateApiTests(prefix: string): void {
     });
 
     expect(forbidden.status()).toBe(403);
+  });
+  test('protects the compiled observability endpoints and reports a disabled query connection', async ({
+    request,
+    baseURL,
+  }) => {
+    const directory = resolve(workspaceRoot, 'tmp', `browser-fixture-${new URL(baseURL!).port}`);
+    const content = await readFile(resolve(directory, 'session.json'), 'utf8');
+    const { cookies } = JSON.parse(content) as {
+      cookies: Record<string, string>;
+    };
+    const auth = (role: string) => ({ headers: { cookie: `visomi.sid=${encodeURIComponent(cookies[role])}` } });
+    const endpoint = `${prefix}/admin/observability`;
+
+    for (const url of [endpoint, endpoint + '/example']) {
+      const anonymous = await request.get(url);
+
+      expect(anonymous.status()).toBe(401);
+
+      const denied = await request.get(url, auth('other'));
+
+      expect(denied.status()).toBe(403);
+      expect(denied.headers()['cache-control']).toBe('private, no-store');
+    }
+
+    const snapshot = await request.get(endpoint, auth('owner'));
+
+    expect(snapshot.status()).toBe(200);
+    expect(snapshot.headers()['cache-control']).toBe('private, no-store');
+    const body = await snapshot.json();
+    const example = await request.get(endpoint + '/example', auth('owner'));
+
+    expect(body).toEqual({ state: 'disabled' });
+    expect(example.status()).toBe(204);
   });
 }

@@ -10,7 +10,6 @@ import { AuthHttpError } from '@visomi-stack/web-backend-shared/lib/http/auth-ht
 import { HttpError } from '@visomi-stack/web-backend-shared/lib/http/http-error';
 import { httpErrorHandler } from '@visomi-stack/web-backend-shared/lib/http/http-error-handler';
 import { initializeObservability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
-import { createPrivateMetrics } from '@visomi-stack/web-backend-shared/lib/observability/lib/private-metrics';
 
 import type { ApiModule, EmbeddedAuthentication } from './api-module';
 import { createGatewayApp } from './app';
@@ -64,39 +63,6 @@ describe('gateway composition', () => {
     expect(enabled.body).toEqual({ enabled: true });
   });
 
-  it('passes accepted browser diagnostics to the embedded API without a public diagnostics route', async () => {
-    const api = apiFixture();
-    const snapshot = { windowMinutes: 15 as const, limit: 50 as const, events: [] };
-    const app = createGatewayApp({
-      api,
-      browserTelemetry: {
-        context: (_request, _response, next) => next(),
-        router: Router(),
-        diagnostics: () => snapshot,
-      },
-    });
-    const args = api.createApp.mock.calls[0] as unknown as [Parameters<ApiModule['createApp']>[0]];
-    const response = await dispatch(app, '/telemetry/visits/config');
-
-    expect(response.status).toBe(200);
-    expect(args[0].privateMetrics?.snapshot().browserErrors).toEqual(snapshot);
-  });
-
-  it('shares one opted-in collector with the embedded API without double-counting a response', async () => {
-    const privateMetrics = createPrivateMetrics({ scope: 'web-gateway' });
-    const api = apiFixture((request, response) =>
-      privateMetrics.middleware(request, response, () => response.json({ ok: true })),
-    );
-    const gateway = createGatewayApp({ api, privateMetrics });
-    const result = await dispatch(gateway, '/api/synthetic');
-
-    expect(result.status).toBe(200);
-    expect(privateMetrics.snapshot().metrics?.requests).toBe(1);
-    const embedded = api.createApp.mock.calls[0] as unknown as [Parameters<ApiModule['createApp']>[0]];
-
-    expect(embedded[0].privateMetrics?.middleware).toBe(privateMetrics.middleware);
-    expect(embedded[0].privateMetrics?.snapshot()).toMatchObject({ browserErrors: null });
-  });
   it.each([undefined, { middleware: [(_request: Request, _response: Response, next: () => void) => next()] }])(
     'renders an unavailable context when the host has no snapshot integration',
     async (auth) => {
@@ -358,7 +324,7 @@ describe('gateway composition', () => {
       auth,
       observability: undefined,
       pool: undefined,
-      privateMetrics: { middleware: expect.any(Function), snapshot: expect.any(Function) },
+      visits: undefined,
     });
     expect(api.createAuthentication).not.toHaveBeenCalled();
   });

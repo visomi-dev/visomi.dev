@@ -3,7 +3,7 @@
 Portable TypeScript capture policy and browser reporter used by Angular and Astro.
 Error reporting is independent of framework SDKs. Astro defers the reporter
 until a grant or an unexpected error. Both surfaces use the same origin-local
-choice. Automatic visits, error reports and performance default to off and honor
+choice. Automatic visits, activity, error reports and performance default to off and honor
 revocation, GPC and DNT. The choice is stored in local storage and stays in the
 browser. The default and enabled JavaScript budgets are checked by the portfolio's
 browser tests.
@@ -30,7 +30,7 @@ minute per reporter, duplicate suppression and no retries or persistent storage.
 Reporting permits are refreshed on demand after four minutes. Transport failures
 do not generate further telemetry or change application error propagation.
 
-The server intake and deployment instructions are documented in
+The server intake and consent behavior are documented in
 [the browser privacy guide](../../../../docs/migration/browser-privacy.md).
 
 ## Browser performance
@@ -78,8 +78,8 @@ five-attempt error budget. Performance has its own fixed 120-request process bud
 independent of the existing error/configuration budget. There are no retries or
 browser persistence. The server emits approved
 `frontend.performance` spans via its existing private OTLP exporter and records
-histograms for configured metric readers; this change does not enable an external
-metric exporter or create a dashboard.
+histograms for configured metric readers. The owner dashboard summarizes
+backend traces, browser activity and browser errors. [Dashboard contract and privacy](../../../../docs/observability-dashboard.md)
 
 ## Feature activity
 
@@ -87,8 +87,7 @@ metric exporter or create a dashboard.
 a separate 120-request per minute process budget. GPC or DNT discards the POST
 with status 204. Accepted usage carries `kind: usage` and one event name
 (`site_opened`, `blog_opened`, `auth_opened`, `app_opened`, or
-`observability_opened`). The password flow carries `kind: flow`,
-`flow: signin_password`, an outcome (`success`, `error`, or `cancelled`),
+`observability_opened`). Timed flows carry `kind: flow`, a name (`signin_password` or `telemetry_example`), an outcome (`success`, `error`, or `cancelled`),
 and an integer duration in milliseconds, up to one hour. Activity has no
 correlation token and produces independent `frontend.usage` or `frontend.flow`
 spans. The browser checks the same grant again before sending.

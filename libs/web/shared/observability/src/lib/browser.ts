@@ -4,6 +4,7 @@ import {
   maximumActivityDurationMs,
   type BrowserActivity,
   type BrowserActivityOutcome,
+  type BrowserFlow,
 } from './activity';
 import type * as ImportedPerformance from './performance';
 import type { BrowserConsent } from './consent';
@@ -227,7 +228,7 @@ export function createBrowserReporter(
     }
   }
 
-  function passwordSignInTimer(): (outcome: BrowserActivityOutcome) => void {
+  function activityTimer(flow: BrowserFlow): (outcome: BrowserActivityOutcome) => void {
     const permit = consent.permit();
     const started = performance.now();
     let finished = false;
@@ -242,7 +243,7 @@ export function createBrowserReporter(
       if (permit) {
         const durationMs = Math.min(maximumActivityDurationMs, Math.max(0, Math.round(performance.now() - started)));
 
-        void sendActivity({ kind: 'flow', flow: 'signin_password', outcome, durationMs }, permit);
+        void sendActivity({ kind: 'flow', flow, outcome, durationMs }, permit);
       }
     };
   }
@@ -388,7 +389,8 @@ export function createBrowserReporter(
     discard: pending.discard,
     sendCaptured,
     sendActivity,
-    passwordSignInTimer,
+    passwordSignInTimer: () => activityTimer('signin_password'),
+    exampleTimer: () => activityTimer('telemetry_example'),
     remember: pending.add,
     async sendPending(report: BrowserErrorReport): Promise<boolean> {
       const allowed = () => pending.has(report);

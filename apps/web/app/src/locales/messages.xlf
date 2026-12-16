@@ -2,326 +2,757 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="en-US" datatype="plaintext" original="ng2.template">
     <body>
-      <trans-unit id="appNavigationLoading" datatype="html">
-        <source>Loading…</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/app.html</context>
-          <context context-type="linenumber">2,6</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboardHeroTitle" datatype="html">
-        <source>Contact requests</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
-          <context context-type="linenumber">2,4</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
-          <context context-type="linenumber">14,16</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
-          <context context-type="linenumber">31,33</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboardRequestsError" datatype="html">
-        <source>Requests could not be loaded.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
-          <context context-type="linenumber">5,7</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboardRequestsRetry" datatype="html">
-        <source>Return to requests</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
-          <context context-type="linenumber">7,8</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboardRequestBreadcrumb" datatype="html"><source>Breadcrumb</source></trans-unit>
-      <trans-unit id="dashboardRequestDetail" datatype="html"><source>Request details</source></trans-unit>
-      <trans-unit id="dashboardRequestsBack" datatype="html">
-        <source>All requests</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
-          <context context-type="linenumber">9,11</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboardRequestsEmpty" datatype="html">
-        <source>No contact requests yet.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
-          <context context-type="linenumber">34,37</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboardRequestsNext" datatype="html">
-        <source>Older requests</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
-          <context context-type="linenumber">39,44</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsHeroTitle" datatype="html">
-        <source>Technical metrics</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">3,5</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
-          <context context-type="linenumber">16,19</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
-          <context context-type="linenumber">33,35</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsScopeDescription" datatype="html">
-        <source> HTTP measurements from this process over the last 15 minutes. Local counters reset on restart. Latency is capped at 60 seconds. </source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">6,11</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsRefreshButton" datatype="html">
-        <source> Refresh metrics </source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">17,20</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsRefreshLoading" datatype="html">
-        <source>Refreshing metrics…</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">21,24</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsProcessLabel" datatype="html">
-        <source>Process:</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">25,27</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsExportEnabled" datatype="html">
-        <source>Private trace export is configured.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">29,31</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsExportDisabled" datatype="html">
-        <source>Private trace export is off.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">31,34</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsEmptyState" datatype="html">
-        <source>Waiting for HTTP measurements.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">35,38</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsRequestsLabel" datatype="html">
-        <source>HTTP requests</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">40,42</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsClientErrorsLabel" datatype="html">
-        <source>Client errors</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">46,48</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsServerErrorsLabel" datatype="html">
-        <source>Server errors</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">52,54</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsAbortedLabel" datatype="html">
-        <source>Aborted requests</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">58,60</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsMeanLatencyLabel" datatype="html">
-        <source>Mean latency</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">64,66</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsMaxLatencyLabel" datatype="html">
-        <source>Maximum latency</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">70,72</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsDisabledState" datatype="html">
-        <source> Local metrics collection is disabled. Enable it in the service configuration before collecting measurements. </source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">77,80</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsErrorState" datatype="html">
-        <source>Metrics could not be loaded. Please try again.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">81,85</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="notFoundHeroTitle" datatype="html">
-        <source>Page not found</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/not-found/not-found.html</context>
-          <context context-type="linenumber">4,6</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="notFoundHeroLink" datatype="html">
-        <source>Return to website</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/not-found/not-found.html</context>
-          <context context-type="linenumber">6,8</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="signInHeroTitle" datatype="html">
-        <source>Owner sign-in</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
-          <context context-type="linenumber">11,13</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboardAccessDenied" datatype="html">
-        <source>This area is for the site owner.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
-          <context context-type="linenumber">39,43</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboardAccessError" datatype="html">
-        <source>Access could not be verified. Please try again.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
-          <context context-type="linenumber">17,20</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
-          <context context-type="linenumber">24,26</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboardAccessCode" datatype="html">
-        <source>Verification code</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
-          <context context-type="linenumber">22,25</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="signInVerifyRestart" datatype="html">
-        <source>Start again</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
-          <context context-type="linenumber">51,53</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboardAccessEmail" datatype="html">
-        <source>Verified email</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
-          <context context-type="linenumber">54,57</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboardAccessPassword" datatype="html">
-        <source>Password</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
-          <context context-type="linenumber">67,70</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboardAccessSignIn" datatype="html">
-        <source> Continue </source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
-          <context context-type="linenumber">142,144</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="adminAccessHeading" datatype="html"><source>Administration</source></trans-unit>
-      <trans-unit id="dashboardAccessLoading" datatype="html">
-        <source>Checking access…</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
-          <context context-type="linenumber">148,151</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
-          <context context-type="linenumber">75,79</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="adminHeaderSkip" datatype="html">
         <source>Skip to content</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
-          <context context-type="linenumber">2,4</context>
+          <context context-type="linenumber">3,4</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="metricsNavigationLabel" datatype="html">
+      <trans-unit id="shellPrivateNavigationLabel" datatype="html">
         <source>Private navigation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
-          <context context-type="linenumber">13</context>
+          <context context-type="linenumber">8,9</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">158</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
+          <context context-type="linenumber">207,211</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
+          <context context-type="linenumber">225</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboardAccessSignOut" datatype="html">
         <source>Sign out</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
-          <context context-type="linenumber">19,23</context>
+          <context context-type="linenumber">82,85</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
-          <context context-type="linenumber">35,38</context>
+          <context context-type="linenumber">249,252</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="dashboardAccessLanguage" datatype="html">
-        <source>Language</source>
+      <trans-unit id="adminAccessHeading" datatype="html">
+        <source>Administration</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/shared/layout/preferences/preferences.html</context>
-          <context context-type="linenumber">1</context>
+          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
+          <context context-type="linenumber">130,133</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="adminHeaderTheme" datatype="html">
-        <source>Dark theme</source>
+      <trans-unit id="dashboardAccessError" datatype="html">
+        <source> Access could not be verified. Please try again. </source>
         <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/shared/layout/preferences/preferences.html</context>
-          <context context-type="linenumber">6,8</context>
+          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
+          <context context-type="linenumber">135,139</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.ts</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardAccessLoading" datatype="html">
+        <source>Checking access…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
+          <context context-type="linenumber">151,156</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
+          <context context-type="linenumber">146,149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="adminShellMenu" datatype="html">
+        <source>Menu</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
+          <context context-type="linenumber">194,196</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="adminShellCloseNavigation" datatype="html">
+        <source>Close navigation</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.html</context>
+          <context context-type="linenumber">215,216</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shellExpandSidebar" datatype="html">
+        <source>Expand sidebar</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shellCollapseSidebar" datatype="html">
+        <source>Collapse sidebar</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardHeroTitle" datatype="html">
+        <source>Contact requests</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">31,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityTitle" datatype="html">
+        <source>Observability</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">4,6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="visitsTitle" datatype="html">
+        <source>Visit analytics</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/admin-shell/admin-shell.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/visits/visits.html</context>
+          <context context-type="linenumber">3,5</context>
         </context-group>
       </trans-unit>
       <trans-unit id="signInVerifyTitle" datatype="html">
         <source>Enter your verification code</source>
         <context-group purpose="location">
           <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
-          <context context-type="linenumber">27,29</context>
+          <context context-type="linenumber">25,27</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="visitsEmpty" datatype="html">
-        <source>No page views were reported in this period.</source>
+      <trans-unit id="signInVerifyEmail" datatype="html">
+        <source>Enter the six-digit code from your email.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/visits/visits.html</context>
-          <context context-type="linenumber">41,43</context>
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
+          <context context-type="linenumber">28,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="signInVerifyTotp" datatype="html">
+        <source> Enter the six-digit code from your authenticator. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
+          <context context-type="linenumber">31,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="signInVerifyAutomatic" datatype="html">
+        <source> Verification starts when you enter all six digits. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
+          <context context-type="linenumber">36,38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="signInHeroTitle" datatype="html">
+        <source>Owner sign-in</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
+          <context context-type="linenumber">39,41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardAccessDenied" datatype="html">
+        <source>This area is for the site owner.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
+          <context context-type="linenumber">41,45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="signInVerifyRestart" datatype="html">
+        <source>Start again</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
+          <context context-type="linenumber">76,79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="signInPasswordVisibility" datatype="html">
+        <source>Show or hide password</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
+          <context context-type="linenumber">120,121</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardAccessSignIn" datatype="html">
+        <source> Continue </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.html</context>
+          <context context-type="linenumber">139,141</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="signInPasswordShow" datatype="html">
+        <source>Show</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="signInPasswordHide" datatype="html">
+        <source>Hide</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardAccessCode" datatype="html">
+        <source>Verification code</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardAccessEmail" datatype="html">
+        <source>Verified email</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardAccessPassword" datatype="html">
+        <source>Password</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/auth/sign-in/password/password.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardRequestBreadcrumb" datatype="html">
+        <source>Breadcrumb</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardRequestsBack" datatype="html">
+        <source>All requests</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">7,10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardRequestDetail" datatype="html">
+        <source>Request details</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">13,15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardRequestsError" datatype="html">
+        <source>Requests could not be loaded.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">34,36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardRequestsRetry" datatype="html">
+        <source>Return to requests</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">36,39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardRequestsName" datatype="html">
+        <source>Name</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">47,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardRequestsEmail" datatype="html">
+        <source>Email</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">49,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardRequestsDate" datatype="html">
+        <source>Received</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">51,53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardRequestsType" datatype="html">
+        <source>Type</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">53,55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardRequestsLocale" datatype="html">
+        <source>Language</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">55,57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardRequestsEmpty" datatype="html">
+        <source>No contact requests yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">79,81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardRequestsNext" datatype="html">
+        <source>Older requests</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
+          <context context-type="linenumber">89,94</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityActivity" datatype="html">
+        <source>Activity</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.html</context>
+          <context context-type="linenumber">10,12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityCount" datatype="html">
+        <source>Count</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.html</context>
+          <context context-type="linenumber">12,14</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">69,71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFailureRate" datatype="html">
+        <source>Failure rate</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.html</context>
+          <context context-type="linenumber">14,16</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">22,25</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">73,75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityCancelled" datatype="html">
+        <source>Cancelled</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.html</context>
+          <context context-type="linenumber">16,18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityP50" datatype="html">
+        <source>p50 (ms)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.html</context>
+          <context context-type="linenumber">18,20</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">75,77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityP95" datatype="html">
+        <source>p95 (ms)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.html</context>
+          <context context-type="linenumber">20,23</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">77,79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityOperation" datatype="html">
+        <source>Operation</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">60,63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityEvent" datatype="html">
+        <source>Product event</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFlow" datatype="html">
+        <source>Browser flow</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/activity-table/activity-table.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityBrowserErrors" datatype="html">
+        <source>Browser error reports</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/browser-error-panel/browser-error-panel.html</context>
+          <context context-type="linenumber">8,11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityBrowserErrorScope" datatype="html">
+        <source> Up to 50 recent matching reports from Jaeger for the selected time window. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/browser-error-panel/browser-error-panel.html</context>
+          <context context-type="linenumber">12,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityBrowserErrorApplication" datatype="html">
+        <source>Application</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/browser-error-panel/browser-error-panel.html</context>
+          <context context-type="linenumber">25,28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityBrowserErrorKind" datatype="html">
+        <source>Error category</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/browser-error-panel/browser-error-panel.html</context>
+          <context context-type="linenumber">31,34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityBrowserErrorTrace" datatype="html">
+        <source>Trace ID</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/browser-error-panel/browser-error-panel.html</context>
+          <context context-type="linenumber">37,40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityBrowserErrorLocation" datatype="html">
+        <source>Compiled asset and position</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/browser-error-panel/browser-error-panel.html</context>
+          <context context-type="linenumber">44,47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityBrowserErrorRelease" datatype="html">
+        <source>Release fingerprint</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/browser-error-panel/browser-error-panel.html</context>
+          <context context-type="linenumber">52,55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityBrowserErrorsEmpty" datatype="html">
+        <source> No browser error reports in this window. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/browser-error-panel/browser-error-panel.html</context>
+          <context context-type="linenumber">65,69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityBrowserErrorRequest" datatype="html">
+        <source>Request failed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/browser-error-panel/browser-error-panel.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityVolume" datatype="html">
+        <source>Volume</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">9,11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityLatency" datatype="html">
+        <source>Latency (ms)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">35,37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityLatencyLegend" datatype="html">
+        <source> p50 solid line, p95 dashed line </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">48,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityBucketValues" datatype="html">
+        <source> View chart data by bucket (UTC) </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">55,59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityBucketStart" datatype="html">
+        <source>Bucket start (UTC)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">67,69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityErrors" datatype="html">
+        <source>Failures</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/feature-charts/feature-charts.html</context>
+          <context context-type="linenumber">71,73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityWindow" datatype="html">
+        <source> Counts and rates reflect the traces returned by Jaeger. Chart times are in UTC. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">7,11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityRefresh" datatype="html">
+        <source> Refresh </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">20,24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityWindowLabel" datatype="html">
+        <source>Time window</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">27,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFeature" datatype="html">
+        <source>Feature</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">42,45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityAllFeatures" datatype="html">
+        <source>All features</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">50,52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityAllOperations" datatype="html">
+        <source> All operations </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">69,72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityDisabled" datatype="html">
+        <source>Jaeger querying is disabled.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">83,84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityQueryError" datatype="html">
+        <source> The Jaeger query failed. Refresh to try again. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">86,88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityLimited" datatype="html">
+        <source> The query reached its search limit. The measurements may cover only part of the window. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">91,95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityBackend" datatype="html">
+        <source>Backend debugging</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">96,98</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityEmpty" datatype="html">
+        <source>No matching backend traces in this window.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">99,101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilitySummary" datatype="html">
+        <source>Backend operations</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">112,114</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFailures" datatype="html">
+        <source>Recent failures</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">128,130</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityTraceHelp" datatype="html">
+        <source> Look up a trace ID in the private Jaeger UI. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">132,135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityNoFailures" datatype="html">
+        <source> No failures in the returned traces. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">150,152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityUsage" datatype="html">
+        <source>Browser usage</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">158,160</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityUsageConsent" datatype="html">
+        <source>Activity shared with browser diagnostics consent.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">160,162</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityUsageEmpty" datatype="html">
+        <source> No matching browser activity in this window. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">169,172</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityLoading" datatype="html">
+        <source>Loading telemetry…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">180,184</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityExampleTitle" datatype="html">
+        <source>Telemetry example</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">186,188</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityExampleDescription" datatype="html">
+        <source> Run a synthetic server operation. The browser sends its own timing only with automatic diagnostics enabled. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">189,193</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityExampleRun" datatype="html">
+        <source> Run example </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">201,204</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityExampleRunning" datatype="html">
+        <source>Running example…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">206,207</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityExampleDone" datatype="html">
+        <source>Example completed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">208,209</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityExampleError" datatype="html">
+        <source>The example could not complete.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.html</context>
+          <context context-type="linenumber">210,213</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFeatureApi" datatype="html">
+        <source>API</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.ts</context>
+          <context context-type="linenumber">97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFeatureApp" datatype="html">
+        <source>Application</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.ts</context>
+          <context context-type="linenumber">98</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFeatureAuth" datatype="html">
+        <source>Authentication</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.ts</context>
+          <context context-type="linenumber">99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFeatureBlog" datatype="html">
+        <source>Blog</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.ts</context>
+          <context context-type="linenumber">100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFeatureContact" datatype="html">
+        <source>Contact</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.ts</context>
+          <context context-type="linenumber">101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFeatureObservability" datatype="html">
+        <source>Observability</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.ts</context>
+          <context context-type="linenumber">102</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFeatureRealtime" datatype="html">
+        <source>Realtime</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.ts</context>
+          <context context-type="linenumber">103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFeatureSite" datatype="html">
+        <source>Website</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.ts</context>
+          <context context-type="linenumber">104</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFeatureSocialImages" datatype="html">
+        <source>Social images</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.ts</context>
+          <context context-type="linenumber">105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityFailed" datatype="html">
+        <source>Error</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.ts</context>
+          <context context-type="linenumber">108</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="observabilityRejected" datatype="html">
+        <source>Rejected</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/observability/observability.ts</context>
+          <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="visitsScope" datatype="html">
@@ -331,27 +762,104 @@
           <context context-type="linenumber">6,9</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="browserDiagnosticsEmpty" datatype="html">
-        <source> No browser error reports in this window. </source>
+      <trans-unit id="visitsPeriod" datatype="html">
+        <source>Reporting period</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">149,151</context>
+          <context context-type="sourcefile">apps/web/app/src/app/admin/visits/visits.html</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="shellExpandSidebar" datatype="html"><source>Expand sidebar</source></trans-unit>
-      <trans-unit id="shellCollapseSidebar" datatype="html"><source>Collapse sidebar</source></trans-unit>
-      <trans-unit id="dashboardRequestsName" datatype="html"><source>Name</source></trans-unit>
-      <trans-unit id="dashboardRequestsEmail" datatype="html"><source>Email</source></trans-unit>
-      <trans-unit id="dashboardRequestsDate" datatype="html"><source>Received</source></trans-unit>
-      <trans-unit id="dashboardRequestsType" datatype="html"><source>Type</source></trans-unit>
-      <trans-unit id="dashboardRequestsLocale" datatype="html"><source>Language</source></trans-unit>
-      <trans-unit id="signInVerifyAutomatic" datatype="html"><source>Verification starts when you enter all six digits.</source></trans-unit>
-      <trans-unit id="browserDiagnosticsOpenDetails" datatype="html"><source>Report details</source></trans-unit>
-      <trans-unit id="browserDiagnosticsStartupGuidance" datatype="html"><source>The app reported a failure during startup. Check whether the affected screen can open.</source></trans-unit>
-      <trans-unit id="browserDiagnosticsRequestGuidance" datatype="html"><source>A browser request failed. Check whether the action on the affected screen can complete.</source></trans-unit>
-      <trans-unit id="browserDiagnosticsExceptionGuidance" datatype="html"><source>The browser reported an unhandled exception. Reproduce the affected action if the error repeats or interrupts a task.</source></trans-unit>
-      <trans-unit id="browserDiagnosticsRejectionGuidance" datatype="html"><source>An asynchronous browser operation failed. Reproduce the affected action if the error repeats or interrupts a task.</source></trans-unit>
-      <trans-unit id="browserDiagnosticsTraceHelp" datatype="html"><source>Open a report to see its affected screen and diagnostic context. If trace export is configured, use the trace ID to look it up in the private Jaeger instance.</source></trans-unit>
+      <trans-unit id="visitsDaysChoice" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ days }}"/> days</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/visits/visits.html</context>
+          <context context-type="linenumber">20,22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="visitsCurrent" datatype="html">
+        <source>Page views in this period</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/visits/visits.html</context>
+          <context context-type="linenumber">28,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="visitsPrevious" datatype="html">
+        <source>Page views in the previous period</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/visits/visits.html</context>
+          <context context-type="linenumber">34,36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="visitsEmpty" datatype="html">
+        <source>No page views were reported in this period.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/visits/visits.html</context>
+          <context context-type="linenumber">41,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="visitsPages" datatype="html">
+        <source>Most viewed pages</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/visits/visits.html</context>
+          <context context-type="linenumber">45,47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="visitsDaily" datatype="html">
+        <source>Views by UTC day</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/visits/visits.html</context>
+          <context context-type="linenumber">59,61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="visitsDisabled" datatype="html">
+        <source> Visit analytics collection is disabled. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/visits/visits.html</context>
+          <context context-type="linenumber">77,80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="visitsUnavailable" datatype="html">
+        <source>Visit analytics could not be loaded.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/admin/visits/visits.html</context>
+          <context context-type="linenumber">80,83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="notFoundHeroTitle" datatype="html">
+        <source>Page not found</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/not-found/not-found.html</context>
+          <context context-type="linenumber">7,9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="notFoundHeroLink" datatype="html">
+        <source>Return to website</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/not-found/not-found.html</context>
+          <context context-type="linenumber">9,12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="appNavigationLoading" datatype="html">
+        <source>Loading…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/shared/layout/page-loader/page-loader.html</context>
+          <context context-type="linenumber">3,7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardAccessLanguage" datatype="html">
+        <source>Language</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/shared/layout/preferences/preferences.html</context>
+          <context context-type="linenumber">7,8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="adminHeaderTheme" datatype="html">
+        <source>Dark theme</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">apps/web/app/src/app/shared/layout/preferences/preferences.html</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
     </body>
   </file>
 </xliff>

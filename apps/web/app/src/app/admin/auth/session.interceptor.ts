@@ -5,7 +5,7 @@ import { catchError, takeUntil, throwError } from 'rxjs';
 import { Session } from './session';
 
 export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
-  if (!/^\/api\/(?:contact\/submissions(?:\/|$)|private\/metrics$)/.test(request.url)) {
+  if (!/^\/api\/(?:contact\/submissions(?:\/|$)|admin\/observability(?:\/example)?$)/.test(request.url)) {
     return next(request);
   }
 

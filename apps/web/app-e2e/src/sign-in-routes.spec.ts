@@ -24,7 +24,7 @@ for (const { locale, heading, missing, theme } of [
     expect(html).toContain(`base href="/app/${locale}/"`);
     expect(html).toContain('ng-server-context="ssr"');
 
-    for (const route of ['admin/dashboard', 'admin/contacts/1', 'admin/metrics', 'admin/visits']) {
+    for (const route of ['admin/dashboard', 'admin/contacts/1', 'admin/observability', 'admin/visits']) {
       const guarded = await request.get(`/app/${locale}/${route}`, {
         headers: { accept: 'text/html' },
         maxRedirects: 0,
@@ -156,7 +156,7 @@ for (const { locale, heading, missing, theme } of [
       );
     }
 
-    for (const route of ['admin/dashboard', 'admin/contacts/1', 'admin/metrics']) {
+    for (const route of ['admin/dashboard', 'admin/contacts/1', 'admin/observability']) {
       const checked = page.waitForResponse((response) => response.url().endsWith('/api/contact/session'));
 
       await page.evaluate((path) => {

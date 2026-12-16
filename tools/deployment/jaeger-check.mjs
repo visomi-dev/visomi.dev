@@ -362,6 +362,17 @@ try {
           }
         }
 
+        if (span.name === 'http.request') {
+          const attributes = new Map(span.attributes.map(({ key, value }) => [key, value.stringValue]));
+
+          assert.match(
+            attributes.get('feature'),
+            /^(api|app|auth|blog|contact|observability|realtime|site|social_images)$/,
+          );
+          assert.match(attributes.get('operation'), /^[a-z_]+(?:\.[a-z_]+)+$/);
+          assert.ok(attributes.has('error.category'));
+        }
+
         assert.ok(!span.status?.message);
         const keys = span.attributes.map((attribute) => attribute.key);
 
@@ -390,7 +401,7 @@ try {
                     'code.line',
                     'code.column',
                   ]
-                : ['operation', 'outcome', 'http.response.status_code', 'http.status_code']
+                : ['operation', 'outcome', 'feature', 'error.category', 'http.response.status_code', 'http.status_code']
             ).includes(key),
           ),
           `Span attributes must remain allowlisted: ${keys.join(', ')}`,

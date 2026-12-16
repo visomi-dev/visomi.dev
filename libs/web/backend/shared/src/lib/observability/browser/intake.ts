@@ -14,10 +14,6 @@ import {
   screens,
 } from '@visomi-stack/web-shared-observability/lib/contract';
 import type { BrowserErrorReport } from '@visomi-stack/web-shared-observability/lib/contract';
-import type {
-  BrowserDiagnostics,
-  RecentBrowserError,
-} from '@visomi-stack/web-shared-observability/lib/private-metrics';
 
 import { blocksAutomaticSharing } from '../../analytics/privacy-signal';
 import type { Observability } from '../lib/observability';
@@ -74,7 +70,7 @@ export function createBrowserTelemetry(options: {
   assets: Partial<Record<BrowserErrorReport['application'], BrowserAssets>>;
   origin: string;
   now?: () => number;
-}): { context: RequestHandler; router: Router; diagnostics: () => BrowserDiagnostics; close: () => void } {
+}): { context: RequestHandler; router: Router; close: () => void } {
   const origin = new URL(options.origin).origin;
   const now = options.now ?? Date.now;
   const secret = randomBytes(32);
@@ -89,15 +85,6 @@ export function createBrowserTelemetry(options: {
   const router = Router();
   const store = new MemoryStore();
   const activityStore = new MemoryStore();
-  const events: RecentBrowserError[] = [];
-  const windowMinutes = 15;
-  const limit = 50;
-
-  function diagnostics(): BrowserDiagnostics {
-    const cutoff = now() - windowMinutes * 60000;
-
-    return { windowMinutes, limit, events: events.filter(({ receivedAt }) => Date.parse(receivedAt) > cutoff) };
-  }
 
   function sign(purpose: 'report' | 'correlate', context?: Correlation): string {
     const body = Buffer.from(
@@ -279,14 +266,8 @@ export function createBrowserTelemetry(options: {
       ...(location ? { location } : {}),
       release: location ? releases.get(report.application)! : 'unknown',
     };
-    const traceId = options.observability.frontendError(accepted, parent);
 
-    events.unshift({
-      ...accepted,
-      receivedAt: new Date(now()).toISOString(),
-      ...(traceId ? { traceId } : {}),
-    });
-    events.length = Math.min(events.length, limit);
+    options.observability.frontendError(accepted, parent);
     response.sendStatus(202);
   });
   // Parser errors must not expose payloads, decompression details or validation messages.
@@ -297,7 +278,6 @@ export function createBrowserTelemetry(options: {
   return {
     context,
     router,
-    diagnostics,
     close: () => {
       store.shutdown();
       activityStore.shutdown();

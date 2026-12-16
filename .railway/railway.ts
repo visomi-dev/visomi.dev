@@ -141,6 +141,7 @@ export const railwayDefinition = defineRailway(() => {
       NODE_ENV: preserve(),
       OTEL_LOGS_EXPORTER: preserve(),
       OTEL_METRICS_EXPORTER: preserve(),
+      JAEGER_QUERY_URL: 'http://${{jaeger.RAILWAY_PRIVATE_DOMAIN}}:16686',
       OWNER_EMAIL: preserve(),
       PORT: preserve(),
       SESSION_SECRET: preserve(),

@@ -48,7 +48,6 @@ it('prepares an existing verified owner without exposing identity or replacing c
   expect(JSON.parse(result.stdout)).toEqual({
     prepared: true,
     checks: 'configuration-and-existing-account',
-    privateMetrics: true,
     traceExport: false,
     interactiveAcceptanceRequired: true,
   });

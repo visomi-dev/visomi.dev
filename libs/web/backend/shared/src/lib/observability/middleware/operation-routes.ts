@@ -56,7 +56,7 @@ export function applicationOperation(path: string): HttpOperation {
       return 'app.contacts.render';
     case 'visits':
       return 'app.visits.render';
-    case 'metrics':
+    case 'observability':
       return 'app.observability.render';
     default:
       return admin && /^contacts\/[^/]+$/.test(admin) ? 'app.contact.render' : 'app.unmatched';

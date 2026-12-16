@@ -23,8 +23,8 @@ export function browserScreen(path: string): BrowserScreen {
     return 'admin_contact';
   }
 
-  if (/^\/app\/(?:en|es)\/admin\/metrics\/?$/.test(path)) {
-    return 'admin_metrics';
+  if (/^\/app\/(?:en|es)\/admin\/observability\/?$/.test(path)) {
+    return 'admin_observability';
   }
 
   if (/^\/app\/(?:en|es)\/admin\/visits\/?$/.test(path)) {

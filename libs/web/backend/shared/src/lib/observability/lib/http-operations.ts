@@ -14,6 +14,8 @@ export const httpOperations = {
   contact_submit: 'contact.submit',
   contact_list: 'contact.list',
   contact_detail: 'contact.detail',
+  observability_snapshot: 'observability.snapshot',
+  observability_example: 'observability.example',
 } as const satisfies Record<string, FeatureOperation>;
 
 const otherHttpOperations = [
@@ -41,7 +43,6 @@ const otherHttpOperations = [
   'observability.visits.config',
   'observability.visits.record',
   'observability.visits.summary',
-  'observability.legacy_metrics',
   'realtime.health',
   'site.home',
   'site.journey',
