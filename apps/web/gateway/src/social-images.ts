@@ -4,6 +4,8 @@ import { Queue, QueueEvents } from 'bullmq';
 import { Router, json, type RequestHandler, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 
+import { operationRoutes } from '@visomi-stack/web-backend-shared/lib/observability/middleware/operation-routes';
+import type { Observability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
 import { socialImageRedisOptions } from '@visomi.dev/shared-social-images/redis';
 import {
   socialImageRunId as runId,
@@ -63,7 +65,7 @@ async function queueProbe<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-export function createSocialImageRuntime() {
+export function createSocialImageRuntime(observability?: Observability) {
   const redisUrl = process.env['REDIS_URL']?.trim();
 
   if (!redisUrl) {
@@ -93,6 +95,14 @@ export function createSocialImageRuntime() {
   });
   const router = Router();
 
+  router.use(
+    operationRoutes([
+      ['POST', '/page', 'social_images.page.enqueue'],
+      ['POST', '/website', 'social_images.website.enqueue'],
+      ['GET', '/runs/:runId', 'social_images.run.read'],
+      ['POST', '/runs/:runId/promote', 'social_images.run.promote'],
+    ]),
+  );
   router.use(socialImageAuthorization(process.env['SOCIAL_IMAGE_INTERNAL_TOKEN']));
   router.use(
     rateLimit({
@@ -126,6 +136,7 @@ export function createSocialImageRuntime() {
       const id = createHash('sha256')
         .update(JSON.stringify([kind, data]))
         .digest('hex');
+      const traceContext = observability?.captureJobContext();
       const job = await queue.add(
         kind === 'page' ? GENERATE_PAGE_SOCIAL_IMAGE_JOB_NAME : GENERATE_WEBSITE_SOCIAL_IMAGES_JOB_NAME,
         data,
@@ -135,6 +146,8 @@ export function createSocialImageRuntime() {
           backoff: { type: 'exponential', delay: 1000 },
           removeOnComplete: { count: 100 },
           removeOnFail: { count: 100 },
+          // Older workers validate job.data with strict schemas.
+          ...(traceContext ? { telemetry: { metadata: JSON.stringify(traceContext) } } : {}),
         },
       );
 

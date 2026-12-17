@@ -81,12 +81,13 @@ async function fixture(useClock = true, includeApp = false) {
       headers: {
         origin,
         'content-type': 'application/json',
-        'x-browser-telemetry': config.token,
         cookie: marker,
         authorization: `Bearer ${marker}`,
         'user-agent': marker,
         ...Object.fromEntries(
-          Object.entries(headers).filter((entry): entry is [string, string] => entry[1] !== undefined),
+          Object.entries({ 'x-browser-telemetry': config.token as string, ...headers }).filter(
+            (entry): entry is [string, string] => entry[1] !== undefined,
+          ),
         ),
       },
       body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -100,7 +101,6 @@ async function fixture(useClock = true, includeApp = false) {
     url,
     send,
     configuration,
-    diagnostics: telemetry.diagnostics,
     advance: (ms: number) => {
       now += ms;
       vi.setSystemTime(now);
@@ -115,37 +115,14 @@ function signed(value: unknown): string {
 }
 
 describe('private browser error intake', () => {
-  it('keeps only the last 50 accepted reports and expires them after 15 minutes', async () => {
-    const f = await fixture();
-
-    expect(f.diagnostics()).toEqual({ events: [], windowMinutes: 15, limit: 50 });
-
-    await f.send({ ...report, query: marker });
-
-    expect(f.diagnostics().events).toHaveLength(0);
-
-    const responses = await Promise.all(Array.from({ length: 51 }, () => f.send()));
-
-    expect(responses.every((response) => response.status === 202)).toBe(true);
-    const { events } = f.diagnostics();
-
-    expect(events).toHaveLength(50);
-    expect(events[0]).toMatchObject({ ...report, traceId: expect.stringMatching(/^[a-f0-9]{32}$/) });
-    expect(JSON.stringify(events)).not.toContain(marker);
-
-    f.advance(15 * 60_000);
-    expect(f.diagnostics().events).toHaveLength(0);
-  });
-
-  it('keeps an accepted report visible when no trace span can be created', async () => {
+  it('accepts a report when no trace span can be created', async () => {
     const f = await fixture();
 
     vi.spyOn(f.runtime, 'frontendError').mockReturnValue(undefined);
     const result = await f.send();
 
     expect(result.status).toBe(202);
-    expect(f.diagnostics().events[0]).toMatchObject(report);
-    expect(f.diagnostics().events[0]).not.toHaveProperty('traceId');
+    expect(f.runtime.frontendError).toHaveBeenCalledOnce();
   });
 
   it('accepts only Angular route measurements and never exports navigation material', async () => {
@@ -424,5 +401,118 @@ describe('private browser error intake', () => {
     expect(
       f.spans.getFinishedSpans().find((span) => span.name === 'frontend.error')?.parentSpanContext,
     ).toBeUndefined();
+  });
+});
+
+describe('browser feature activity intake', () => {
+  const usage = { kind: 'usage', event: 'blog_opened' };
+  const flow = { kind: 'flow', flow: 'signin_password', outcome: 'cancelled', durationMs: 237 };
+
+  it('validates permits, origins, privacy signals and exact shapes before creating root spans', async () => {
+    const f = await fixture(true, true);
+    const post = (body: unknown, headers: Record<string, string | undefined> = {}) =>
+      f.send(body, headers, '/activity');
+
+    for (const headers of [
+      { origin: 'https://wrong.example.test' },
+      { 'x-browser-telemetry': 'invalid' },
+      { 'content-type': 'text/plain' },
+    ]) {
+      const denied = await post(usage, headers);
+
+      expect(denied.status).toBe(403);
+    }
+
+    for (const signal of ['dnt', 'sec-gpc']) {
+      const blocked = await post(usage, { [signal]: '1' });
+
+      expect(blocked.status).toBe(204);
+    }
+
+    for (const value of [
+      { ...usage, path: marker },
+      { ...usage, event: 'toString' },
+      { ...usage, correlation: marker },
+      { ...flow, outcome: 'rejected' },
+      { ...flow, durationMs: -1 },
+      { ...flow, durationMs: 0.5 },
+      { ...flow, durationMs: 3_600_001 },
+      { ...flow, flowId: marker },
+      [usage],
+      '{',
+      ' '.repeat(2048) + '{}',
+    ]) {
+      const invalid = await post(value);
+
+      expect(invalid.status).toBe(400);
+    }
+
+    const compressed = await post(usage, { 'content-encoding': 'gzip' });
+
+    expect(compressed.status).toBe(400);
+    const opened = await post(usage, { traceparent: `00-${'f'.repeat(32)}-${'f'.repeat(16)}-01` });
+
+    expect(opened.status).toBe(202);
+    const timed = await post(flow);
+
+    expect(timed.status).toBe(202);
+    f.advance(300_001);
+    const expired = await post(usage);
+
+    expect(expired.status).toBe(403);
+
+    const spans = f.spans.getFinishedSpans().filter(({ name }) => name.startsWith('frontend.'));
+
+    expect(spans.map(({ name, attributes }) => ({ name, attributes }))).toEqual([
+      { name: 'frontend.usage', attributes: { feature: 'blog', event: 'blog_opened' } },
+      {
+        name: 'frontend.flow',
+        attributes: { feature: 'auth', flow: 'signin_password', outcome: 'cancelled', duration_ms: 237 },
+      },
+    ]);
+    expect(spans.every((span) => !span.parentSpanContext && span.events.length === 0)).toBe(true);
+    expect(JSON.stringify(spans.map(({ attributes }) => attributes))).not.toContain(marker);
+  });
+
+  it('keeps requests without a permit out of the shared activity budget', async () => {
+    const f = await fixture(false);
+
+    for (let index = 0; index < 121; index++) {
+      const denied = await f.send(usage, { 'x-browser-telemetry': undefined }, '/activity');
+
+      expect(denied.status).toBe(403);
+
+      await denied.text();
+    }
+
+    const accepted = await f.send(usage, {}, '/activity');
+
+    expect(accepted.status).toBe(202);
+  });
+
+  it('isolates the activity budget from error, configuration, and performance intake', async () => {
+    const f = await fixture(false);
+    const performance = { application: 'web-site', screen: 'home', measurements: [{ name: 'lcp', value: 120 }] };
+
+    for (let index = 0; index < 120; index++) {
+      const accepted = await f.send(usage, {}, '/activity');
+
+      expect(accepted.status).toBe(202);
+
+      await accepted.text();
+    }
+
+    const limited = await f.send(usage, {}, '/activity/');
+
+    expect(limited.status).toBe(429);
+    const errorReport = await f.send();
+
+    expect(errorReport.status).toBe(202);
+    const measurement = await f.send(performance, {}, '/performance');
+
+    expect(measurement.status).toBe(202);
+    const config = await fetch(f.url + '/telemetry/config');
+
+    expect(config.status).toBe(200);
   });
 });

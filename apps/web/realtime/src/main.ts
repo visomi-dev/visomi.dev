@@ -2,11 +2,14 @@ import { createServer } from 'node:http';
 
 import type { Pool } from 'pg';
 
+import { initializeObservability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
 import { createDatabase } from '@visomi-stack/backend-shared/lib/database/database';
 import { createRedisRealtimeTransport } from '@visomi-stack/backend-shared/lib/realtime-redis';
 import { subscribeRealtime } from '@visomi-stack/backend-shared/lib/realtime';
 import type { Database, DatabaseResource } from '@visomi-stack/backend-shared/lib/database/database';
 import type { RealtimeRuntime, RealtimeTransport } from '@visomi-stack/backend-shared/lib/realtime';
+
+import packageJson from '../package.json' with { type: 'json' };
 
 import { attachRealtimeServer, type RealtimeAccess } from './app';
 
@@ -15,6 +18,11 @@ type AuthApi = {
   createAuthentication(input: { database: Database; pool: Pool; config: unknown }): { realtime: RealtimeAccess };
 };
 
+const observability = initializeObservability({
+  service: 'realtime',
+  version: packageJson.version,
+  environment: process.env.NODE_ENV,
+});
 const host = process.env.HOST ?? '127.0.0.1';
 const port = Number(process.env.PORT ?? 3001);
 let database: DatabaseResource | undefined;
@@ -24,6 +32,10 @@ let stopping = false;
 
 const server = createServer((request, response) => {
   if (request.method === 'GET' && request.url === '/health') {
+    const operation = observability.beginHttp();
+
+    response.once('finish', () => operation.finish('success', 200, 'realtime.health'));
+    response.once('close', () => operation.finish('aborted', undefined, 'realtime.health'));
     response.writeHead(200, { 'content-type': 'application/json' }).end('{"status":"ok"}');
 
     return;
@@ -47,9 +59,14 @@ async function stop(failed = false): Promise<void> {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   } finally {
-    await database?.close();
+    try {
+      await database?.close();
+    } finally {
+      observability.event(failed ? 'runtime.failed' : 'runtime.stopped', failed ? 'startup_failed' : 'none');
+      const flushed = await observability.shutdown();
 
-    process.exitCode = failed ? 1 : 0;
+      process.exitCode = failed || !flushed ? 1 : 0;
+    }
   }
 }
 
@@ -91,13 +108,13 @@ async function bootstrap(): Promise<void> {
 
     const auth = api.createAuthentication({ database: database.db, pool: database.pool, config });
 
-    realtime = attachRealtimeServer(server, auth.realtime);
+    realtime = attachRealtimeServer(server, auth.realtime, observability);
 
     await subscribeRealtime(transport, realtime);
   }
 
   if (!stopping) {
-    server.listen(port, host);
+    server.listen(port, host, () => observability.event('runtime.started'));
   }
 }
 

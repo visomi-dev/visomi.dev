@@ -1,6 +1,7 @@
 import type { Server, Socket } from 'socket.io';
 import { z } from 'zod';
 
+import type { realtimeObserver } from '../observability';
 import { reloadSocketSession } from '../session/identity';
 
 export type DeviceApprovalAccess = {
@@ -9,7 +10,11 @@ export type DeviceApprovalAccess = {
 
 const requestIdSchema = z.uuid();
 
-export function attachDeviceApprovals(io: Server, access: DeviceApprovalAccess) {
+export function attachDeviceApprovals(
+  io: Server,
+  access: DeviceApprovalAccess,
+  observe: ReturnType<typeof realtimeObserver>,
+) {
   async function watchExpiration(socket: Socket, requestId: string): Promise<number> {
     const session = await reloadSocketSession(socket);
 
@@ -20,12 +25,17 @@ export function attachDeviceApprovals(io: Server, access: DeviceApprovalAccess) 
     const requestId = requestIdSchema.safeParse(socket.handshake.auth['requestId']);
 
     if (!requestId.success) {
+      void observe('realtime.devices.subscribe', async () => false, Boolean);
       next(new Error('subscription_unavailable'));
 
       return;
     }
 
-    void watchExpiration(socket, requestId.data).then(
+    void observe(
+      'realtime.devices.subscribe',
+      () => watchExpiration(socket, requestId.data),
+      (expiresAt) => expiresAt > Date.now(),
+    ).then(
       (expiresAt) => {
         if (expiresAt <= Date.now()) {
           next(new Error('subscription_unavailable'));
@@ -48,7 +58,7 @@ export function attachDeviceApprovals(io: Server, access: DeviceApprovalAccess) 
     socket.once('disconnect', () => clearTimeout(expiry));
   });
 
-  return async function notifyDeviceApproval(requestId: string): Promise<void> {
+  async function notify(requestId: string): Promise<void> {
     await Promise.all(
       [...(io.sockets.adapter.rooms.get(requestId) ?? [])].map(async (socketId) => {
         const socket = io.sockets.sockets.get(socketId);
@@ -72,5 +82,7 @@ export function attachDeviceApprovals(io: Server, access: DeviceApprovalAccess) 
         socket.disconnect(true);
       }),
     );
-  };
+  }
+
+  return (requestId: string) => observe('realtime.devices.notify', () => notify(requestId));
 }

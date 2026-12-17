@@ -2,7 +2,6 @@ import type { Route } from '@angular/router';
 
 import { ownerGuard } from './auth/owner.guard';
 import { dashboardResolver } from './dashboard/dashboard.resolver';
-import { metricsResolver } from './metrics/metrics.resolver';
 import { visitsResolver } from './visits/visits.resolver';
 
 export const adminRoutes: Route[] = [
@@ -35,13 +34,13 @@ export const adminRoutes: Route[] = [
         resolve: { dashboard: dashboardResolver },
         loadComponent: () => import('./dashboard/dashboard').then((module) => module.Dashboard),
       },
+      { path: 'metrics', pathMatch: 'full', redirectTo: 'observability' },
       {
-        path: 'metrics',
+        path: 'observability',
         pathMatch: 'full',
         canActivate: [ownerGuard],
-        resolve: { metrics: metricsResolver },
-        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
-        loadComponent: () => import('./metrics/metrics').then((module) => module.Metrics),
+        // Fetch the private snapshot after browser render with transfer caching disabled to keep it out of SSR HTML.
+        loadComponent: () => import('./observability/observability').then((module) => module.Observability),
       },
       {
         path: 'visits',

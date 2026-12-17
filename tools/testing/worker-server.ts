@@ -11,10 +11,16 @@ import { runTestCompose } from '@visomi-stack/dev-testing/lib/compose';
 import { runFixture } from '@visomi-stack/dev-testing/lib/fixture-lifetime';
 import { testPostgres } from '@visomi-stack/dev-testing/lib/postgres';
 
+import { browserCollector } from './browser-collector';
+
 async function main() {
   await runFixture(async ({ signal, onCleanup, stop }) => {
     const root = resolve(workspaceRoot, 'tmp/worker-fixture');
-    const resources: { database?: Awaited<ReturnType<typeof testPostgres>>; child?: ReturnType<typeof spawn> } = {};
+    const resources: {
+      database?: Awaited<ReturnType<typeof testPostgres>>;
+      collector?: Awaited<ReturnType<typeof browserCollector>>;
+      child?: ReturnType<typeof spawn>;
+    } = {};
     const postgresRoot = await mkdtemp(resolve(tmpdir(), 'visomi-worker-test-'));
 
     onCleanup(async () => {
@@ -35,7 +41,11 @@ async function main() {
       }
 
       try {
-        await resources.database?.stop();
+        try {
+          await resources.database?.stop();
+        } finally {
+          await resources.collector?.stop();
+        }
 
         const entries = await readdir(postgresRoot, { withFileTypes: true });
 
@@ -77,9 +87,17 @@ async function main() {
 
     await mkdir(resolve(root, 'dist/apps/web/site/client'), { recursive: true });
 
-    await writeFile(resolve(root, 'fixture.json'), JSON.stringify({ redisUrl, compose: database.compose }), {
-      mode: 0o600,
-    });
+    const collector = await browserCollector(signal);
+
+    resources.collector = collector;
+
+    await writeFile(
+      resolve(root, 'fixture.json'),
+      JSON.stringify({ redisUrl, compose: database.compose, query: collector.query }),
+      {
+        mode: 0o600,
+      },
+    );
 
     signal.throwIfAborted();
 
@@ -92,6 +110,9 @@ async function main() {
         PORT: '8187',
         WORKSPACE_ROOT: root,
         REDIS_URL: redisUrl,
+        OTEL_EXPORTER_OTLP_ENDPOINT: collector.receiver,
+        OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf',
+        OTEL_EXPORTER_OTLP_HEADERS: collector.headers,
         PUPPETEER_EXECUTABLE_PATH: chromium.executablePath(),
         SOCIAL_IMAGE_INTERNAL_TOKEN: 'synthetic-internal-social-image-token-32-bytes',
       },

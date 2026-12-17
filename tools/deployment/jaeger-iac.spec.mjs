@@ -80,14 +80,18 @@ test('all inventoried service variables and references are preserved on Railway'
     assert.equal(Object.hasOwn(gateway.variables, name), false);
   }
 
-  for (const [resource, count] of [
-    [gateway, 25],
-    [postgres, 12],
-    [redis, 6],
-    [jaeger, 5],
+  const { JAEGER_QUERY_URL: queryUrl, ...preservedGatewayVariables } = gateway.variables;
+
+  assert.deepEqual(queryUrl, { type: 'literal', value: 'http://${{jaeger.RAILWAY_PRIVATE_DOMAIN}}:16686' });
+
+  for (const [variables, count] of [
+    [preservedGatewayVariables, 25],
+    [postgres.variables, 12],
+    [redis.variables, 6],
+    [jaeger.variables, 5],
   ]) {
-    assert.equal(Object.keys(resource.variables).length, count);
-    for (const value of Object.values(resource.variables)) {
+    assert.equal(Object.keys(variables).length, count);
+    for (const value of Object.values(variables)) {
       assert.deepEqual(value, { type: 'preserve' });
     }
   }
@@ -125,6 +129,7 @@ test('the existing private Jaeger collector keeps its pinned image, authenticati
   assert.match(jaegerConfig, /values: \/badger\/values/);
   assert.match(jaegerConfig, /ephemeral: false/);
   assert.match(jaegerConfig, /spans: 48h/);
+  assert.match(jaegerConfig, /endpoint: '\[::\]:16686'/);
   assert.match(jaegerConfig, /authenticator: basicauth\/ingest/);
   assert.match(jaegerConfig, /\$\{env:JAEGER_HTPASSWD\}/);
 });

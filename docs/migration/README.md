@@ -23,7 +23,7 @@ contents were imported. MCP configuration is versioned without starting its conn
 PR #17 adaptations include the responsive shared shell helpers, composed MJML verification/security
 frame, formatted-placeholder support and Google/passkey account-continuity regressions. The private
 owner controls also show busy feedback on the initiating buttons. Public registration/account-management
-screens and their full auth navigation are excluded because this app remains a private contact/metrics
+screens and their full auth navigation are excluded because this app remains a private contact and observability
 surface. The source stack's live-account/Railway review evidence is not copied or asserted for this
 project. Each new/changed source file remains accounted for in `stack-files.json`.
 
@@ -87,7 +87,7 @@ The `E2E_*` and `TEST_*` families configure synthetic test fixtures.
   local key custody, PIN/PRF unlock and encrypted sync are outside this product's parity scope.
 - Use the shared PinInput for six-digit email and TOTP verification in the owner sign-in flow.
   Preserve the server-side owner check, CSRF, cookie and private no-store contracts.
-- Angular provides owner contact list/detail, technical metrics and a separate private sign-in under the adapted stack shell;
+- Angular provides owner contact list/detail, observability and a separate private sign-in under the adapted stack shell;
   template public login/signup and account-management screens are excluded.
 - Adapt source package/repository/domain names and commands; remove developer-specific PATH values.
 - PostgreSQL/Redis infrastructure from VIS-16 is reused; no second database/broker or Jaeger service
@@ -183,27 +183,14 @@ synthetic Compose resources before the test runner exits.
 The coordinator runs directly under Node so the runner waits for resource cleanup rather than an
 intermediate package-manager process.
 
-## Private technical metrics
+## Owner observability
 
-`/app/en/admin/metrics` and `/app/es/admin/metrics` are linked from the contact dashboard. A route guard and
-resolver load `/api/private/metrics`; every API request independently requires a full verified owner
-session and returns private/no-store responses. The route uses SSR with the same request-scoped cookie and private/no-store policy as contacts.
-
-The API and gateway keep local HTTP aggregates without an environment switch.
-Capture keeps 15 one-minute buckets per running process with request count,
-client/server errors, aborted requests, mean latency and maximum latency. Durations are clipped to
-0–60 seconds. No request body, URL/query, email, IP, user agent, identifier, token or raw exception is
-read into these counters. They reset on restart and are not a durable/global view across replicas.
-The gateway passes the same collector to its embedded API, counting each response only once.
-
-The trace-export indicator describes whether the process has a valid authenticated
-private OTLP receiver configured. Delivery is verified separately with a stored
-trace. Browser reporting follows the origin's default-off, revocable consent.
-See [browser privacy and rollout](browser-privacy.md) for the follow-up to the
-visit and diagnostic implementations.
-The private browser suite covers the real response, anonymous/non-owner denial, no-store,
-empty and error views, English/Spanish, mobile overflow and AXE. It also covers the disabled
-response for compatibility with an older API during rollout.
+The private workspace links to `/app/en/admin/observability` and
+`/app/es/admin/observability`. The owner guard runs during route activation,
+and the browser loads a bounded Jaeger snapshot after render. The dashboard
+shows backend operations and failures, consented activity, and recent browser
+errors. Each API request verifies the configured owner independently and uses
+private, no-store caching. [Dashboard contract and privacy](../observability-dashboard.md)
 
 ## Deployment selection
 

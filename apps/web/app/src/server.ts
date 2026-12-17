@@ -6,17 +6,24 @@ import express, { Router, static as serveStatic } from 'express';
 import type { Request } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 
-type AuthRenderContext = { available: boolean; session: unknown };
-
 import type { Observability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
 import type { createBrowserTelemetry } from '@visomi-stack/web-backend-shared/lib/observability/browser/intake';
 import { HttpError } from '@visomi-stack/web-backend-shared/lib/http/http-error';
 import { httpErrorHandler } from '@visomi-stack/web-backend-shared/lib/http/http-error-handler';
-import { httpObservability } from '@visomi-stack/web-backend-shared/lib/observability/middleware/http';
+import {
+  applicationOperation,
+  browserOperationRoutes,
+} from '@visomi-stack/web-backend-shared/lib/observability/middleware/operation-routes';
+import {
+  httpObservability,
+  setHttpOperation,
+} from '@visomi-stack/web-backend-shared/lib/observability/middleware/http';
 import { securityHeaders } from '@visomi-stack/web-backend-shared/lib/http/security-headers';
 
 import { createSsrProxyPolicy } from './ssr-proxy-policy';
 import { createSsrRequest } from './ssr-request';
+
+type AuthRenderContext = { available: boolean; session: unknown };
 
 export const clientDirectory = resolve(import.meta.dirname, '../browser');
 
@@ -41,7 +48,14 @@ export function createApp(
   }
 
   if (options.observability) {
-    app.use(httpObservability(options.observability));
+    app.use(httpObservability(options.observability), browserOperationRoutes);
+    app.use((request, response, next) => {
+      if (/^\/app(?:\/|$)/i.test(request.path)) {
+        setHttpOperation(response, applicationOperation(request.path));
+      }
+
+      next();
+    });
   }
 
   if ((options.helmetMode ?? 'managed') === 'managed') {
@@ -78,7 +92,11 @@ export function createApp(
   });
 
   app.get(['/app', '/app/'], (_request, response) => response.redirect(302, '/app/en/'));
-  const serveAssets = serveStatic(clientDirectory, { index: false, redirect: false });
+  const serveAssets = serveStatic(clientDirectory, {
+    index: false,
+    redirect: false,
+    setHeaders: (response) => setHttpOperation(response, 'app.asset'),
+  });
 
   app.use('/app', (request, response, next) => {
     // The preceding guard validates encoding; HTML must pass through Angular and nonce substitution.

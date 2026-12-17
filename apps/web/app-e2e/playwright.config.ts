@@ -61,7 +61,7 @@ export default defineConfig({
     {
       name: engine.name,
       testIgnore: [
-        '**/telemetry.spec.ts',
+        '**/telemetry*.spec.ts',
         '**/owner-session-review.spec.ts',
         '**/session-sync.spec.ts',
         '**/sign-in-routes.spec.ts',
@@ -71,7 +71,7 @@ export default defineConfig({
     },
     {
       name: `${engine.name}-telemetry`,
-      testMatch: '**/telemetry.spec.ts',
+      testMatch: '**/telemetry*.spec.ts',
       use: { ...devices[engine.device], ...transport(8194) },
     },
     {

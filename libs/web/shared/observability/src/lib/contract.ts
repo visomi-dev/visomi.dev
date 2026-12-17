@@ -19,7 +19,7 @@ export const screens = [
   'admin_sign_in',
   'admin_dashboard',
   'admin_contact',
-  'admin_metrics',
+  'admin_observability',
   'admin_visits',
   'unknown',
 ] as const;

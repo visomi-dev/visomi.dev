@@ -4,7 +4,7 @@ export const browserPrivacyCopy = {
     title: 'Privacy settings',
     privacy: 'Privacy',
     reportsTitle: 'Error reports',
-    invitation: 'You can share visit counts, performance data, and errors to improve visomi.dev.',
+    invitation: 'You can share visit counts, feature usage, performance data, and errors to improve visomi.dev.',
     manualHeading: 'Send one error report',
     manualDetail:
       'When automatic sharing is off, this page can keep a short description of an unexpected error in memory for up to five minutes. You can review it, send it yourself, or discard it. Sending a report does not turn on automatic sharing.',
@@ -16,10 +16,10 @@ export const browserPrivacyCopy = {
     reject: 'No thanks',
     thanks: 'Thanks for sharing.',
     purposeLink: 'How we use this data',
-    purpose: 'How we use analytics, performance data, and error reports',
+    purpose: 'How we use visits, feature usage, performance data, and error reports',
     analytics: 'We count visits by page category and language to see which parts of the portfolio people use.',
     telemetry:
-      'We use timings and predefined error categories to find slow pages and unexpected errors. We don’t send URLs, account or form data, original error messages, or raw stack traces.',
+      'With automatic sharing on, we measure use of specific features, such as opening the blog or completing sign-in. We use timings and predefined error categories to find slow pages and unexpected errors. We don’t send URLs, account or form data, original error messages, or raw stack traces.',
     revoke:
       'Choose No thanks here to stop automatic sharing in this browser. You can return using the Privacy link. Your choice doesn’t affect account access or server diagnostics.',
     pending: 'Error report available',
@@ -38,7 +38,7 @@ export const browserPrivacyCopy = {
     admin_sign_in: 'Sign-in',
     admin_dashboard: 'Contact requests',
     admin_contact: 'Contact request',
-    admin_metrics: 'Technical metrics',
+    admin_observability: 'Observability',
     admin_visits: 'Visit analytics',
     unknown: 'Other screen',
     send: 'Send this report',
@@ -52,7 +52,7 @@ export const browserPrivacyCopy = {
     title: 'Configuración de privacidad',
     privacy: 'Privacidad',
     reportsTitle: 'Reportes de error',
-    invitation: 'Puedes compartir datos de visitas, rendimiento y errores para mejorar visomi.dev.',
+    invitation: 'Puedes compartir datos de visitas, uso de funciones, rendimiento y errores para mejorar visomi.dev.',
     manualHeading: 'Enviar un reporte de error',
     manualDetail:
       'Si el envío automático está desactivado, esta página puede guardar en memoria una descripción breve de un error inesperado por hasta cinco minutos. Puedes revisarla y decidir si quieres enviar el reporte o descartarlo. Enviarlo no activa el envío automático.',
@@ -64,10 +64,10 @@ export const browserPrivacyCopy = {
     reject: 'No compartir',
     thanks: 'Gracias',
     purposeLink: 'Cómo usamos estos datos',
-    purpose: 'Cómo usamos los datos de visitas, rendimiento y errores',
+    purpose: 'Cómo usamos los datos de visitas, uso de funciones, rendimiento y errores',
     analytics: 'Contamos las visitas por tipo de página e idioma para saber qué partes del portafolio se usan.',
     telemetry:
-      'Usamos mediciones de tiempo y categorías de error predefinidas para detectar páginas lentas y errores inesperados. No enviamos direcciones web, datos de tu cuenta o de formularios, mensajes originales ni trazas de error completas.',
+      'Con el envío automático activado, medimos el uso de funciones específicas, como abrir el blog o completar el inicio de sesión. Usamos mediciones de tiempo y categorías de error predefinidas para detectar páginas lentas y errores inesperados. No enviamos direcciones web, datos de tu cuenta o de formularios, mensajes originales ni trazas de error completas.',
     revoke:
       'Elige No compartir aquí para detener el envío automático en este navegador. Puedes volver desde el enlace Privacidad. Tu decisión no afecta el acceso a tu cuenta ni los diagnósticos del servidor.',
     pending: 'Reporte de error disponible',
@@ -86,7 +86,7 @@ export const browserPrivacyCopy = {
     admin_sign_in: 'Inicio de sesión',
     admin_dashboard: 'Solicitudes de contacto',
     admin_contact: 'Solicitud de contacto',
-    admin_metrics: 'Métricas técnicas',
+    admin_observability: 'Observabilidad',
     admin_visits: 'Análisis de visitas',
     unknown: 'Otra pantalla',
     send: 'Enviar este reporte',

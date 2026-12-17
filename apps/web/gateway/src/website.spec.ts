@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import express from 'express';
 
-import { redirectTrailingSlash, websiteAssets } from './website';
+import { redirectTrailingSlash, siteOperation, staticSiteOperation, websiteAssets } from './website';
 
 it('preserves prerendered content, conditional caching, HEAD, MIME and safe route fallthrough', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'visomi.website.'));
@@ -142,4 +142,38 @@ it.each([
   } else {
     expect(next).toHaveBeenCalledOnce();
   }
+});
+
+it('labels actual static files independently of Astro action dispatch', () => {
+  expect(staticSiteOperation('/sitemap.xml', '/synthetic/sitemap.xml')).toBe('blog.sitemap');
+  expect(staticSiteOperation('/es/privacy/index.html', '/synthetic/es/privacy/index.html')).toBe('site.privacy');
+  expect(staticSiteOperation('/site.webmanifest', '/synthetic/site.webmanifest')).toBe('site.asset');
+  expect(
+    siteOperation({
+      method: 'HEAD',
+      path: '/_image',
+      url: '/_image',
+    } as Parameters<typeof siteOperation>[0]),
+  ).toBe('site.asset');
+  expect(
+    siteOperation({
+      method: 'POST',
+      path: '/_actions/contact',
+      url: '/_actions/contact',
+    } as Parameters<typeof siteOperation>[0]),
+  ).toBe('contact.action.submit');
+  expect(
+    siteOperation({
+      method: 'POST',
+      path: '/contact/',
+      url: '/contact/?_action=synthetic-private-input',
+    } as Parameters<typeof siteOperation>[0]),
+  ).toBe('site.unmatched');
+  expect(
+    siteOperation({
+      method: 'POST',
+      path: '/projects/',
+      url: '/projects/?_action=contact',
+    } as Parameters<typeof siteOperation>[0]),
+  ).toBe('site.unmatched');
 });

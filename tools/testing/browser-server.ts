@@ -141,11 +141,12 @@ async function main(): Promise<void> {
         [id, `${role}@example.test`, password],
       );
 
-      // Inbox tests revoke their session; metrics keep an independent session for the same synthetic owner.
+      // Give the observability tests their own sessions so inbox tests can revoke theirs.
       for (const sessionRole of (role === 'owner'
         ? [
             'owner',
-            'metricsOwner',
+            'observabilityOwner',
+            'observabilityRevokedOwner',
             'syncOwner',
             'focusOwner',
             'realtimeOwner',
@@ -221,6 +222,7 @@ async function main(): Promise<void> {
           SMTP_FROM: 'auth@example.test',
           SMTP_ALLOW_INSECURE_LOCAL: 'true',
           ASTRO_TELEMETRY_DISABLED: '1',
+          JAEGER_QUERY_URL: collector?.query,
           OTEL_EXPORTER_OTLP_ENDPOINT: collector?.receiver,
           OTEL_EXPORTER_OTLP_PROTOCOL: collector ? 'http/protobuf' : undefined,
           OTEL_EXPORTER_OTLP_HEADERS: collector?.headers,

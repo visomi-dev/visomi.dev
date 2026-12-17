@@ -5,6 +5,7 @@ import {
   type UnhandledErrorCode,
 } from '@visomi-stack/web-shared-observability/lib/error-description';
 import { loadSiteReporting } from '@visomi-stack/web-shared-observability/lib/browser-loader';
+import { trackSiteActivity } from '@visomi-stack/web-shared-observability/lib/site-activity';
 import type { createBrowserReporter } from '@visomi-stack/web-shared-observability/lib/browser';
 
 const consent = createBrowserConsent(window);
@@ -37,6 +38,12 @@ function load() {
 function ignoreImportFailure(): void {
   // A failed optional import must not become another pending exception.
 }
+
+trackSiteActivity(window, consent, (event, permit) => {
+  void load()
+    .then((ready) => ready.sendActivity({ kind: 'usage', event }, permit))
+    .catch(ignoreImportFailure);
+});
 
 function reportAfterLoad(report: BrowserErrorReport, permit: string | undefined): void {
   const capturedAt = Date.now();

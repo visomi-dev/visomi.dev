@@ -160,7 +160,7 @@ for (const [path, application] of [
 
     await verifyClientRouter(application, page, reports);
 
-    const anonymous = await request.get('/api/private/metrics');
+    const anonymous = await request.get('/api/admin/observability');
 
     expect(anonymous.status()).toBe(401);
     const fixture = await readFile(resolve(directory, 'session.json'), 'utf8');
@@ -169,7 +169,7 @@ for (const [path, application] of [
     await page.context().addCookies([
       {
         name: '__Host-visomi.sid',
-        value: encodeURIComponent(cookies[`metricsOwner-${browserName}`]),
+        value: encodeURIComponent(cookies[`observabilityOwner-${browserName}`]),
         url: baseURL!,
         httpOnly: true,
         secure: true,
@@ -177,7 +177,7 @@ for (const [path, application] of [
       },
     ]);
 
-    const authorized = await page.request.get('/api/private/metrics');
+    const authorized = await page.request.get('/api/admin/observability');
     const snapshot = await authorized.text();
 
     expect(authorized.status()).toBe(200);
@@ -185,11 +185,11 @@ for (const [path, application] of [
     expect(snapshot).toContain(traceId);
     expect(snapshot).not.toContain(marker);
 
-    await page.goto('/app/en/admin/metrics');
+    await page.goto('/app/en/admin/observability');
 
-    await expect(page.getByRole('heading', { name: 'Technical metrics' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Observability', level: 1 })).toBeVisible();
 
-    await expect(page.getByRole('heading', { name: 'Technical metrics' })).not.toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Observability', level: 1 })).not.toBeFocused();
 
     const details = page.locator('details', { hasText: traceId });
     const summary = details.locator('summary');
@@ -197,11 +197,9 @@ for (const [path, application] of [
 
     await expect(trace).toBeHidden();
 
-    await summary.getByText('Report details', { exact: true }).click();
+    await summary.click();
 
     await expect(trace).toBeVisible();
-
-    await expect(details).toContainText('Reproduce the affected action if the error repeats or interrupts a task.');
 
     await expect(details).not.toContainText(marker);
 
@@ -440,7 +438,7 @@ for (const testCase of [
 
     expect(sharing).toEqual(['/telemetry/config', '/telemetry/errors']);
 
-    const anonymous = await request.get('/api/private/metrics');
+    const anonymous = await request.get('/api/admin/observability');
 
     expect(anonymous.status()).toBe(401);
     const fixture = resolve(workspaceRoot, 'tmp', `browser-fixture-${new URL(baseURL!).port}`, 'session.json');
@@ -449,27 +447,33 @@ for (const testCase of [
     const session = (role: string) => ({
       headers: { cookie: `__Host-visomi.sid=${encodeURIComponent(cookies[`${role}-${browserName}`])}` },
     });
-    const forbidden = await request.get('/api/private/metrics', session('other'));
+    const forbidden = await request.get('/api/admin/observability', session('other'));
 
     expect(forbidden.status()).toBe(403);
-    const metrics = await request.get('/api/private/metrics', session('metricsOwner'));
-    const snapshot = await metrics.json();
+    let report: { traceId: string } | undefined;
 
-    expect(metrics.headers()['cache-control']).toContain('no-store');
-    expect(JSON.stringify(snapshot)).not.toContain('SYNTHETIC_PRIVATE_REPORT');
-    const report = snapshot.browserErrors.events.find(
-      (event: Record<string, unknown>) =>
-        event['kind'] === 'RangeError' && event['application'] === application && event['traceId'],
-    );
+    await expect
+      .poll(async () => {
+        const response = await request.get('/api/admin/observability', session('observabilityOwner'));
+        const snapshot = await response.json();
 
-    expect(report?.traceId).toMatch(/^[a-f0-9]{32}$/);
+        expect(response.headers()['cache-control']).toContain('no-store');
+        expect(JSON.stringify(snapshot)).not.toContain('SYNTHETIC_PRIVATE_REPORT');
+        report = snapshot.browserErrors?.find(
+          (event: Record<string, unknown>) => event['kind'] === 'RangeError' && event['application'] === application,
+        );
+
+        return report?.traceId;
+      })
+      .toMatch(/^[a-f0-9]{32}$/);
+
     const collectorContent = await readFile(resolve(fixture, '../collector.json'), 'utf8');
     const collector = JSON.parse(collectorContent);
     const query = new URL(collector.query);
 
     expect(query.hostname).toBe('127.0.0.1');
     const storedTrace = async () => {
-      const trace = await fetch(`${query.origin}/api/v3/traces/${report.traceId}?raw_traces=true`);
+      const trace = await fetch(`${query.origin}/api/v3/traces/${report!.traceId}?raw_traces=true`);
       const body = await trace.text();
 
       return {
@@ -525,6 +529,8 @@ for (const [setting, value] of [
         outbound.push(entry.url());
       }
     });
+
+    await page.goto('/es/');
 
     await page.goto('/es/privacy/');
 

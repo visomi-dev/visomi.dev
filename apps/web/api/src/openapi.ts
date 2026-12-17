@@ -5,6 +5,7 @@ import { createApiDocument, defineRoute } from '@visomi-stack/web-backend-shared
 import { contactContracts } from './contact/contracts';
 import { passwordContracts } from './auth/password/contract';
 import { sessionsContracts } from './auth/sessions/contract';
+import { observabilityContracts } from './observability/router';
 
 export const homeContract = defineRoute({
   method: 'get',
@@ -52,12 +53,20 @@ export const authContracts = [
   sessionsContracts.logout,
 ].map((contract) => ({ ...contract, path: `/auth${contract.path}` }));
 
+export const apiContracts = [
+  homeContract,
+  documentationContract,
+  ...authContracts,
+  ...contactContracts,
+  ...observabilityContracts,
+];
+
 export function createOpenApiDocument(basePath = '/') {
   return createApiDocument({
     title: 'visomi.dev API',
     version: '0.1.0',
     basePath,
-    contracts: [homeContract, documentationContract, ...authContracts, ...contactContracts],
+    contracts: apiContracts,
     components: {
       securitySchemes: {
         sessionCookie: {

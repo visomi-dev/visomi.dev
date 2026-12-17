@@ -6,7 +6,6 @@ import type { MailTransport } from '@visomi-stack/backend-shared/lib/mail/smtp';
 import type { RealtimePublisher } from '@visomi-stack/backend-shared/lib/realtime';
 import type { Observability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
 import type { VisitAnalytics } from '@visomi-stack/web-backend-shared/lib/analytics/visits';
-import type { PrivateMetrics } from '@visomi-stack/web-backend-shared/lib/observability/lib/private-metrics';
 
 import type { AuthSnapshot } from './application-module';
 
@@ -23,9 +22,9 @@ export type EmbeddedAuthentication = {
   };
 };
 export type ApiModule = {
+  apiOperationRoutes: RequestHandler;
   createApp(options: {
     observability?: Observability;
-    privateMetrics?: PrivateMetrics;
     visits?: Pick<VisitAnalytics, 'summary'>;
     basePath?: string;
     pool?: Pool;
@@ -55,16 +54,14 @@ export function resolveApiModule(namespace: unknown): ApiModule {
     throw new Error('api_module_invalid');
   }
 
-  const candidate = 'default' in namespace ? namespace.default : namespace;
+  const candidate = ('default' in namespace ? namespace.default : namespace) as Partial<ApiModule> | null;
 
   if (
     !candidate ||
     typeof candidate !== 'object' ||
-    !('createApp' in candidate) ||
     typeof candidate.createApp !== 'function' ||
-    !('authConfig' in candidate) ||
+    typeof candidate.apiOperationRoutes !== 'function' ||
     typeof candidate.authConfig !== 'function' ||
-    !('createAuthentication' in candidate) ||
     typeof candidate.createAuthentication !== 'function'
   ) {
     throw new Error('api_module_invalid');

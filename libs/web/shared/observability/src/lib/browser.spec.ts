@@ -46,9 +46,9 @@ describe('browser error capture policy', () => {
     ['/app/en/admin/auth/sign-in', 'admin_sign_in'],
     ['/app/es/admin/dashboard', 'admin_dashboard'],
     ['/app/es/admin/contacts/123', 'admin_contact'],
-    ['/app/en/admin/metrics', 'admin_metrics'],
+    ['/app/en/admin/observability', 'admin_observability'],
     ['/app/en/admin/contacts/' + marker, 'unknown'],
-    ['/app/en/admin/metrics/' + marker, 'unknown'],
+    ['/app/en/admin/observability/' + marker, 'unknown'],
   ])('uses a fixed screen category for %s', (path, screen) => {
     expect(browserScreen(path)).toBe(screen);
   });
@@ -298,5 +298,100 @@ describe('browser error capture policy', () => {
 
     expect(f.transport).toHaveBeenCalledTimes(6);
     f.reporter.stop();
+  });
+});
+
+describe('consent-based feature activity', () => {
+  function activityFixture(grant: string | null = null) {
+    let stored = grant;
+    const transport = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 202 }));
+    const navigator: { globalPrivacyControl?: boolean; doNotTrack?: string } = {};
+    const browser = Object.assign(new EventTarget(), {
+      fetch: transport,
+      location: new URL('https://frontend.example.test/app/en/admin/auth/sign-in'),
+      navigator,
+      localStorage: { getItem: () => stored },
+    });
+    const consent = createBrowserConsent(browser as unknown as Window);
+    const reporter = createBrowserReporter('web-app', browser as unknown as Window, consent, { documentPermit: null });
+
+    return {
+      reporter,
+      consent,
+      transport,
+      navigator,
+      replace(value: string | null) {
+        stored = value;
+        browser.dispatchEvent(new Event('focus'));
+      },
+    };
+  }
+
+  const usage = { kind: 'usage', event: 'auth_opened' } as const;
+
+  it('does not fetch a permit when sharing is off or the browser sends a privacy signal', async () => {
+    const f = activityFixture();
+
+    await f.reporter.sendActivity(usage);
+
+    f.replace('accept:1-2-3-4');
+    f.navigator.globalPrivacyControl = true;
+
+    await f.reporter.sendActivity(usage);
+
+    f.navigator.globalPrivacyControl = false;
+    f.navigator.doNotTrack = '1';
+
+    await f.reporter.sendActivity(usage);
+
+    expect(f.transport).not.toHaveBeenCalled();
+    f.reporter.stop();
+    f.consent.stop();
+  });
+
+  it('discards activity awaiting a slow permit and aborts an in-flight post upon withdrawal', async () => {
+    const f = activityFixture('accept:1-2-3-4');
+    let resolveConfig!: (value: Response) => void;
+
+    f.transport.mockImplementationOnce(() => new Promise((resolve) => (resolveConfig = resolve)));
+    const old = f.reporter.sendActivity(usage);
+    const password = f.reporter.passwordSignInTimer();
+
+    f.replace('reject');
+    f.replace('accept:4-3-2-1');
+    password('success');
+
+    await old;
+
+    resolveConfig(Response.json(config));
+    expect(f.transport).toHaveBeenCalledTimes(1);
+    let postSignal: AbortSignal | undefined;
+
+    f.transport.mockImplementationOnce(async (_path, init) => {
+      postSignal = init?.signal ?? undefined;
+
+      return new Promise((_resolve, reject) => postSignal?.addEventListener('abort', () => reject(postSignal?.reason)));
+    });
+    const current = f.reporter.sendActivity(usage);
+
+    await vi.waitFor(() => expect(f.transport).toHaveBeenCalledTimes(2));
+
+    expect(f.transport.mock.calls[1]).toEqual([
+      'https://frontend.example.test/telemetry/activity',
+      expect.objectContaining({
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        redirect: 'error',
+        headers: { 'content-type': 'application/json', 'x-browser-telemetry': config.token },
+        body: JSON.stringify(usage),
+      }),
+    ]);
+    f.replace('reject');
+    expect(postSignal?.aborted).toBe(true);
+
+    await current;
+
+    f.reporter.stop();
+    f.consent.stop();
   });
 });

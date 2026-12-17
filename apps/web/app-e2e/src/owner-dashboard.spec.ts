@@ -573,7 +573,7 @@ test('a mobile Spanish detail breadcrumb links to all contact requests', async (
   await page.context().addCookies([
     {
       name: '__Host-visomi.sid',
-      value: encodeURIComponent(cookies[`metricsOwner-${browserName}`]),
+      value: encodeURIComponent(cookies[`observabilityOwner-${browserName}`]),
       url: baseURL!,
       httpOnly: true,
       secure: true,

@@ -62,7 +62,7 @@ for (const locale of ['en', 'es']) {
 // SSR evaluates owner guards before sending private documents. Anonymous users
 // must receive an exact localized access redirect, never a 200 client-side shell.
 for (const locale of ['en', 'es']) {
-  for (const route of ['admin/dashboard', 'admin/contacts/123', 'admin/metrics']) {
+  for (const route of ['admin/dashboard', 'admin/contacts/123', 'admin/observability']) {
     const response = await request(`/app/${locale}/${route}`);
 
     assert.equal(response.status, 302);

@@ -1,11 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  featureForOperation,
+  isHttpOperation,
+  isJobOperation,
+  isPublicPageOperation,
+  isRealtimeOperation,
+} from './http-operations';
+import {
   environment,
   errorCode,
   isolate,
   jobContext,
   outcome,
+  operationErrorCategory,
   runtimeEvent,
   service,
   statusCode,
@@ -99,5 +107,85 @@ describe('operational capture policy', () => {
 
     expect(() => isolate(work)).not.toThrow();
     expect(work).toHaveBeenCalledOnce();
+  });
+});
+
+describe('operation error categories', () => {
+  it.each([
+    ['success', 200, 'none'],
+    ['aborted', undefined, 'cancelled'],
+    ['job_failed', undefined, 'internal'],
+    ['server_error', 503, 'unavailable'],
+    ['client_error', 400, 'invalid_request'],
+    ['client_error', 413, 'invalid_request'],
+    ['client_error', 422, 'invalid_request'],
+    ['client_error', 401, 'unauthenticated'],
+    ['client_error', 403, 'forbidden'],
+    ['client_error', 404, 'not_found'],
+    ['client_error', 409, 'conflict'],
+    ['client_error', 429, 'rate_limited'],
+    ['client_error', 405, 'rejected'],
+  ] as const)('classifies %s and %s as %s', (outcome, status, expected) => {
+    expect(operationErrorCategory(outcome, status)).toBe(expected);
+  });
+});
+
+describe('reviewed operations', () => {
+  it('recognizes only reviewed page, render, and unmatched operations as public pages', () => {
+    for (const operation of [
+      'app.contact.render',
+      'app.contacts.render',
+      'app.observability.render',
+      'app.visits.render',
+      'app.unmatched',
+      'auth.owner.render',
+      'blog.article',
+      'blog.feed',
+      'blog.index',
+      'blog.list',
+      'blog.sitemap',
+      'site.contact',
+      'site.error_page',
+      'site.home',
+      'site.journey',
+      'site.privacy',
+      'site.projects',
+      'site.resume',
+      'site.stack',
+      'site.unmatched',
+    ]) {
+      expect(isPublicPageOperation(operation), operation).toBe(true);
+    }
+
+    for (const operation of [
+      'api.unmatched',
+      'app.asset',
+      'app.unknown.render',
+      'auth.owner.check',
+      'blog.unknown',
+      'contact.action.submit',
+      'contact.detail',
+      'observability.snapshot',
+      'realtime.health',
+      'site.asset',
+      'site.redirect',
+      'site.unknown',
+      'social_images.run.read',
+    ]) {
+      expect(isPublicPageOperation(operation), operation).toBe(false);
+    }
+  });
+
+  it('requires exact membership and restricts labels to their span kind', () => {
+    expect(isHttpOperation('contact.submit')).toBe(true);
+    expect(isHttpOperation('social_images.page.generate')).toBe(false);
+    expect(isRealtimeOperation('realtime.session.check')).toBe(true);
+    expect(isRealtimeOperation('realtime.health')).toBe(false);
+    expect(isJobOperation('social_images.page.generate')).toBe(true);
+    expect(featureForOperation('social_images.page.generate')).toBe('social_images');
+
+    for (const value of ['contact.sensitive-slug', 'auth.password.signin?token=private', 'toString', {}, undefined]) {
+      expect(featureForOperation(value)).toBeUndefined();
+    }
   });
 });

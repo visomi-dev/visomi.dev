@@ -1,7 +1,12 @@
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 
+import { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import express from 'express';
+
+import { initializeObservability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
+import { httpObservability } from '@visomi-stack/web-backend-shared/lib/observability/middleware/http';
+import { socialImagePageInput, socialImageWebsiteInput } from '@visomi.dev/shared-social-images/validation';
 
 import { createSocialImageRuntime } from './social-images';
 
@@ -61,11 +66,18 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
-async function fixture() {
-  const runtime = createSocialImageRuntime();
+async function fixture(carryTrace = true) {
+  const spans = new InMemorySpanExporter();
+  const observability = initializeObservability({
+    service: 'web-gateway',
+    version: '0.0.1',
+    spanExporter: spans,
+    destination: { write: () => undefined },
+  });
+  const runtime = createSocialImageRuntime(carryTrace ? observability : undefined);
   const app = express();
 
-  app.use(runtime.router);
+  app.use(httpObservability(observability), runtime.router);
   const server = app.listen(0, '127.0.0.1');
 
   await once(server, 'listening');
@@ -74,12 +86,15 @@ async function fixture() {
 
   return {
     origin,
+    spans: () => spans.getFinishedSpans(),
     async close() {
       server.closeAllConnections();
 
       await new Promise<void>((done) => server.close(() => done()));
 
       await runtime.close();
+
+      await observability.shutdown();
     },
   };
 }
@@ -103,6 +118,17 @@ it('fails closed without Redis or a sufficiently strong internal secret', async 
 
         expect(response.status).toBe(403);
         expect(response.headers.get('cache-control')).toBe('no-store');
+      }
+      expect(app.spans()).toHaveLength(4);
+
+      for (const span of app.spans()) {
+        expect(span.attributes).toEqual({
+          operation: 'social_images.page.enqueue',
+          feature: 'social_images',
+          outcome: 'rejected',
+          'error.category': 'forbidden',
+          'http.response.status_code': 403,
+        });
       }
     } finally {
       await app.close();
@@ -165,6 +191,27 @@ it('keeps explicit runs idempotent, supports enqueue-only calls and retries fail
     const awaitedResult2 = await queued.json();
 
     expect(awaitedResult2).toEqual({ jobId: 'synthetic-id', queued: true });
+    const [enqueue] = app.spans();
+
+    const [, payload, options] = boundary.add.mock.calls[0];
+
+    expect(JSON.stringify(payload)).toBe(JSON.stringify(data));
+    expect(socialImagePageInput.parse(payload)).toEqual(data);
+    expect(JSON.parse(options.telemetry.metadata)).toEqual({
+      traceId: enqueue.spanContext().traceId,
+      spanId: enqueue.spanContext().spanId,
+      requestId: queued.headers.get('x-request-id'),
+      version: 1,
+    });
+    const duplicate = await fetch(app.origin + '/page?wait=false', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(data),
+    });
+
+    expect(duplicate.status).toBe(202);
+    expect(boundary.add.mock.calls[0][2].jobId).toBe(boundary.add.mock.calls[1][2].jobId);
+    expect(options.telemetry.metadata).not.toBe(boundary.add.mock.calls[1][2].telemetry.metadata);
     boundary.state.mockResolvedValueOnce('failed');
     const generated = await fetch(app.origin + '/website', {
       method: 'POST',
@@ -179,6 +226,12 @@ it('keeps explicit runs idempotent, supports enqueue-only calls and retries fail
       expect.objectContaining({ runId: expect.any(String) }),
       expect.objectContaining({ attempts: 3, removeOnFail: { count: 100 } }),
     );
+    const websitePayload = boundary.add.mock.lastCall![1];
+
+    expect(socialImageWebsiteInput.parse(websitePayload)).toEqual({
+      targets: [data.target],
+      runId: expect.any(String),
+    });
   } finally {
     await app.close();
   }
@@ -209,6 +262,43 @@ it('protects manifest and promotion paths and sanitizes missing or failed storag
     const failed = await fetch(app.origin + '/runs/missing/promote', { method: 'POST', headers });
 
     expect(failed.status).toBe(503);
+    const spans = app.spans().map(({ attributes }) => attributes);
+
+    expect(spans.map(({ operation }) => operation)).toEqual([
+      'social_images.run.read',
+      'social_images.run.read',
+      'social_images.run.read',
+      'social_images.run.promote',
+      'social_images.run.promote',
+      'social_images.run.promote',
+    ]);
+    expect(spans.map((attributes) => attributes['error.category'])).toEqual([
+      'invalid_request',
+      'none',
+      'not_found',
+      'invalid_request',
+      'none',
+      'unavailable',
+    ]);
+    expect(JSON.stringify(spans)).not.toMatch(/synthetic-run|private path|bad\.id/);
+  } finally {
+    await app.close();
+  }
+});
+
+it('keeps the original queue payload when the internal route has no trace runtime', async () => {
+  const app = await fixture(false);
+
+  try {
+    const queued = await fetch(app.origin + '/page?wait=false', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(data),
+    });
+
+    expect(queued.status).toBe(202);
+    expect(boundary.add.mock.calls[0][1]).toEqual(data);
+    expect(boundary.add.mock.calls[0][2]).not.toHaveProperty('telemetry');
   } finally {
     await app.close();
   }

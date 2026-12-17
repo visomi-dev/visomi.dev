@@ -55,9 +55,17 @@ The choice begins off and is shared by documents on the exact same origin,
 including the Astro and Angular surfaces. Consent permits future observations.
 Performance requires a fresh document and shuts down when consent is revoked.
 The visit observer counts only public, allowlisted portfolio pages. Browser
-privacy signals GPC and DNT suspend automatic sharing. The server continues to
-reject analytics POSTs that carry these preferences. No tracking cookies or
-backfill are introduced. The local preference value stays in the browser.
+privacy signals GPC and DNT suspend automatic sharing. The visits and activity
+endpoints discard POSTs carrying either signal. The local preference value stays
+in the browser. Granting consent starts measurement on future activity.
+
+Automatic sharing also measures named feature usage. The portfolio reports
+visible opens of eligible site and blog pages. The owner app reports completed
+navigation to sign-in, the owner app and Observability, and records the
+outcome and elapsed time of password sign-in attempts and the synthetic telemetry example. Activity reports carry
+only predefined names, an outcome and a bounded duration where applicable.
+Each accepted report creates an independent trace without a URL, identifiers,
+form values or API correlation. Public page counts continue to use PostgreSQL.
 
 A browser can keep up to five sanitized summaries in memory for five minutes
 when automatic sharing is off. A one-off send submits the selected summary to
@@ -65,7 +73,7 @@ the existing same-origin diagnostic intake and leaves the browser choice intact.
 The preview shows predefined exception type, error category and screen category.
 Automatic errors can also include a verified compiled asset fingerprint and
 source position, or signed technical correlation for an observed API failure.
-Private metrics, browser intake and server tracing have independent lifecycles.
+The owner Observability dashboard reads exported browser error spans from Jaeger. [Dashboard contract and privacy](../observability-dashboard.md)
 
 ## Transition and rollback
 

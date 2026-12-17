@@ -57,7 +57,7 @@ for (const [locale, loading, heading, accessHeading, signIn, width] of [
 
     await page.routeWebSocket('**/socket.io/**', (socket) => socket.close());
 
-    await authenticate(page, baseURL!, `metricsOwner-${browserName}`);
+    await authenticate(page, baseURL!, `observabilityOwner-${browserName}`);
 
     await visitDashboard(page, locale);
 

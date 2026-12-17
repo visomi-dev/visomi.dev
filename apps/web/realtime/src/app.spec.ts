@@ -1,9 +1,12 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 
+import { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import express from 'express';
 import session, { MemoryStore } from 'express-session';
 import { io, type Socket } from 'socket.io-client';
+
+import { initializeObservability } from '@visomi-stack/web-backend-shared/lib/observability/lib/observability';
 
 import { attachRealtimeServer } from './app';
 
@@ -11,6 +14,13 @@ const origin = 'https://app.example.test';
 const requestId = '9aef148d-8d52-4e4d-aace-18eabaeec543';
 
 async function setup() {
+  const spans = new InMemorySpanExporter();
+  const observability = initializeObservability({
+    service: 'web-gateway',
+    version: '0.0.1',
+    spanExporter: spans,
+    destination: { write: () => undefined },
+  });
   const app = express();
   const store = new MemoryStore();
   const readSession = session({ secret: 'synthetic-test-secret', store, resave: false, saveUninitialized: false });
@@ -22,12 +32,16 @@ async function setup() {
     Object.assign(request.session, { fixture: true, passport: { user: request.query['user'] } });
     response.json({ sessionId: request.sessionID });
   });
-  const realtime = attachRealtimeServer(server, {
-    origin,
-    readSession,
-    readUser: async (user) => (typeof user === 'string' ? user : null),
-    watchExpiration: async (sid, id) => (owner === sid && id === requestId ? Date.now() + 60_000 : 0),
-  });
+  const realtime = attachRealtimeServer(
+    server,
+    {
+      origin,
+      readSession,
+      readUser: async (user) => (typeof user === 'string' ? user : null),
+      watchExpiration: async (sid, id) => (owner === sid && id === requestId ? Date.now() + 60_000 : 0),
+    },
+    observability,
+  );
 
   server.listen(0, '127.0.0.1');
 
@@ -43,6 +57,7 @@ async function setup() {
 
   return {
     ...realtime,
+    spans: () => spans.getFinishedSpans(),
     async newSession(ownsRequest: boolean, user?: string) {
       const path = new URL('/fixture-session', url);
 
@@ -78,6 +93,8 @@ async function setup() {
     async close() {
       await realtime.close();
 
+      await observability.shutdown();
+
       expect(server.listening).toBe(false);
 
       for (const socket of sockets) {
@@ -111,6 +128,13 @@ it('sends a payload-free hint to the owning anonymous session and disconnects it
     await fixture.notifyDeviceApproval(requestId);
 
     await expect(disconnected).resolves.toBe('io server disconnect');
+
+    expect(fixture.spans().map(({ attributes }) => attributes['operation'])).toEqual([
+      'realtime.handshake',
+      'realtime.devices.subscribe',
+      'realtime.devices.notify',
+      'realtime.devices.notify',
+    ]);
   } finally {
     await fixture.close();
   }
@@ -137,6 +161,14 @@ it('rejects the same request ID from a different session, an unsigned client or 
 
       expect(socket.connected).toBe(false);
     }
+
+    expect(fixture.spans().map(({ attributes }) => [attributes['operation'], attributes['outcome']])).toEqual([
+      ['realtime.handshake', 'success'],
+      ['realtime.devices.subscribe', 'rejected'],
+      ['realtime.handshake', 'success'],
+      ['realtime.devices.subscribe', 'error'],
+      ['realtime.handshake', 'rejected'],
+    ]);
   } finally {
     await fixture.close();
   }
@@ -192,6 +224,27 @@ it('routes session and user notices separately and rechecks the persisted sessio
     await expect(disconnected).resolves.toBe('io server disconnect');
 
     expect(received[1]).toHaveBeenCalledOnce();
+    const spans = fixture.spans();
+    const labels = spans.map(({ attributes }) => attributes['operation']);
+
+    expect(labels.filter((name) => name === 'realtime.session.subscribe')).toHaveLength(3);
+    expect(labels.filter((name) => name === 'realtime.session.notify')).toHaveLength(3);
+    expect(labels.filter((name) => name === 'realtime.session.check')).toHaveLength(7);
+
+    for (const span of spans) {
+      expect(span.name).toBe('realtime.operation');
+      expect(Object.keys(span.attributes).sort()).toEqual(['error.category', 'feature', 'operation', 'outcome']);
+      expect(span.attributes['feature']).toBe('realtime');
+      expect(span.events).toEqual([]);
+    }
+
+    expect(JSON.stringify(spans.map(({ attributes }) => attributes))).not.toMatch(/synthetic-user|forged-|9aef148d/);
+    expect(
+      spans.some(
+        ({ attributes }) =>
+          attributes['operation'] === 'realtime.session.check' && attributes['error.category'] === 'internal',
+      ),
+    ).toBe(true);
   } finally {
     await fixture.close();
   }

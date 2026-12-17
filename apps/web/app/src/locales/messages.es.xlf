@@ -133,158 +133,6 @@
           <context context-type="linenumber">64,68</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="dashboardMetricsLink" datatype="html">
-        <source>Technical metrics</source>
-        <target>Métricas técnicas</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/dashboard/dashboard.html</context>
-          <context context-type="linenumber">10,13</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsHeroTitle" datatype="html">
-        <source>Technical metrics</source>
-        <target>Métricas técnicas</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">3,5</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsNavigationLabel" datatype="html">
-        <source>Private navigation</source>
-        <target>Navegación privada</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">5</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsContactLink" datatype="html">
-        <source>Contact requests</source>
-        <target>Solicitudes de contacto</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">6,8</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsScopeDescription" datatype="html">
-        <source> HTTP measurements from this process over the last 15 minutes. Local counters reset on restart. Latency is capped at 60 seconds. </source>
-        <target>Mediciones HTTP de este proceso durante los últimos 15 minutos. Los contadores locales se reinician con el proceso. La latencia está limitada a 60 segundos.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">14,19</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsRefreshButton" datatype="html">
-        <source> Refresh metrics </source>
-        <target>Actualizar métricas</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">25,28</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsRefreshLoading" datatype="html">
-        <source>Refreshing metrics…</source>
-        <target>Actualizando métricas…</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">29,32</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsProcessLabel" datatype="html">
-        <source>Process:</source>
-        <target>Proceso:</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">33,35</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsExportEnabled" datatype="html">
-        <source>Private trace export is configured.</source>
-        <target>La exportación privada de trazas está configurada.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">36,38</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsExportDisabled" datatype="html">
-        <source>Private trace export is off.</source>
-        <target>La exportación privada de trazas está desactivada.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">38,41</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsEmptyState" datatype="html">
-        <source>Waiting for HTTP measurements.</source>
-        <target>Esperando mediciones HTTP.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">43,46</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsRequestsLabel" datatype="html">
-        <source>HTTP requests</source>
-        <target>Solicitudes HTTP</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">48,50</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsClientErrorsLabel" datatype="html">
-        <source>HTTP 4xx responses</source>
-        <target>Respuestas HTTP 4xx</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">54,56</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsServerErrorsLabel" datatype="html">
-        <source>HTTP 5xx responses</source>
-        <target>Respuestas HTTP 5xx</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">60,62</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsAbortedLabel" datatype="html">
-        <source>Aborted requests</source>
-        <target>Solicitudes interrumpidas</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">66,68</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsMeanLatencyLabel" datatype="html">
-        <source>Mean latency</source>
-        <target>Latencia media</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">72,74</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsMaxLatencyLabel" datatype="html">
-        <source>Maximum latency</source>
-        <target>Latencia máxima</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">78,80</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsDisabledState" datatype="html">
-        <source> Local metrics collection is disabled. Enable it in the service configuration before collecting measurements. </source>
-        <target>La recopilación local de métricas está desactivada. Actívala en la configuración del servicio antes de recopilar mediciones.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">85,88</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="metricsErrorState" datatype="html">
-        <source>Metrics could not be loaded. Please try again.</source>
-        <target>No se pudieron cargar las métricas. Inténtalo de nuevo.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">apps/web/app/src/app/admin/metrics/metrics.html</context>
-          <context context-type="linenumber">89,93</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="notFoundHeroTitle" datatype="html"><source>Page not found</source><target>Página no encontrada</target></trans-unit>
       <trans-unit id="notFoundHeroLink" datatype="html"><source>Return to website</source><target>Volver al sitio</target></trans-unit>
       <trans-unit id="signInHeroTitle" datatype="html"><source>Owner sign-in</source><target>Ingreso del propietario</target></trans-unit>
@@ -293,17 +141,6 @@
       <trans-unit id="adminShellMenu" datatype="html"><source>Menu</source><target>Menú</target></trans-unit>
       <trans-unit id="adminShellCloseNavigation" datatype="html"><source>Close navigation</source><target>Cerrar navegación</target></trans-unit>
       <trans-unit id="adminHeaderTheme" datatype="html"><source>Dark theme</source><target>Tema oscuro</target></trans-unit>
-      <trans-unit id="browserDiagnosticsTitle" datatype="html"><source>Browser error reports</source><target>Informes de errores del navegador</target></trans-unit>
-      <trans-unit id="browserDiagnosticsScope" datatype="html"><source>The receiver shows up to 50 recent reports for this gateway process, within 15 minutes. These reports come from the browser capture pipeline. The HTTP counters above come from server responses and interruptions.</source><target>El receptor muestra hasta 50 informes recientes de este proceso del gateway, en una ventana de 15 minutos. Estos informes provienen de la captura del navegador. Los contadores HTTP anteriores provienen de respuestas e interrupciones del servidor.</target></trans-unit>
-      <trans-unit id="browserDiagnosticsTraceHelp" datatype="html"><source>Open a report to see its affected screen and diagnostic context. If trace export is configured, use the trace ID to look it up in the private Jaeger instance.</source><target>Abre un reporte para ver la pantalla afectada y el contexto de diagnóstico. Si la exportación de trazas está configurada, usa el ID para buscarla en la instancia privada de Jaeger.</target></trans-unit>
-      <trans-unit id="browserDiagnosticsCode" datatype="html"><source>Report code</source><target>Código del informe</target></trans-unit>
-      <trans-unit id="browserDiagnosticsScreen" datatype="html"><source>Screen category</source><target>Categoría de pantalla</target></trans-unit>
-      <trans-unit id="browserDiagnosticsTrace" datatype="html"><source>Trace ID</source><target>ID de traza</target></trans-unit>
-      <trans-unit id="browserDiagnosticsAsset" datatype="html"><source>Compiled asset and position</source><target>Recurso compilado y posición</target></trans-unit>
-      <trans-unit id="browserDiagnosticsRelease" datatype="html"><source>Release fingerprint</source><target>Huella de la versión</target></trans-unit>
-      <trans-unit id="browserDiagnosticsEmpty" datatype="html"><source>No browser error reports in this window.</source><target>No se recibieron reportes de errores del navegador en este intervalo.</target></trans-unit>
-      <trans-unit id="browserDiagnosticsDisabled" datatype="html"><source>Browser error capture is disabled.</source><target>La captura de errores del navegador está desactivada.</target></trans-unit>
-      <trans-unit id="browserDiagnosticsUnavailable" datatype="html"><source>Browser error reports are unavailable from this process.</source><target>Los informes de errores del navegador no están disponibles en este proceso.</target></trans-unit>
       <trans-unit id="visitsTitle" datatype="html"><source>Visit analytics</source><target>Analítica de visitas</target></trans-unit>
       <trans-unit id="visitsScope" datatype="html"><source>These counts include portfolio pages opened by visitors who allow automatic sharing. The current UTC day is still in progress.</source><target>Estos conteos incluyen las páginas del portafolio que abren quienes aceptan el envío automático. El día actual en UTC aún no termina.</target></trans-unit>
       <trans-unit id="visitsPeriod" datatype="html"><source>Reporting period</source><target>Periodo del informe</target></trans-unit>
@@ -329,11 +166,82 @@
       <trans-unit id="dashboardRequestsType" datatype="html"><source>Type</source><target>Tipo</target></trans-unit>
       <trans-unit id="dashboardRequestsLocale" datatype="html"><source>Language</source><target>Idioma</target></trans-unit>
       <trans-unit id="signInVerifyAutomatic" datatype="html"><source>Verification starts when you enter all six digits.</source><target>La verificación comienza al introducir los seis dígitos.</target></trans-unit>
-      <trans-unit id="browserDiagnosticsOpenDetails" datatype="html"><source>Report details</source><target>Detalles del reporte</target></trans-unit>
-      <trans-unit id="browserDiagnosticsStartupGuidance" datatype="html"><source>The app reported a failure during startup. Check whether the affected screen can open.</source><target>La aplicación reportó un fallo al arrancar. Comprueba si se puede abrir la pantalla afectada.</target></trans-unit>
-      <trans-unit id="browserDiagnosticsRequestGuidance" datatype="html"><source>A browser request failed. Check whether the action on the affected screen can complete.</source><target>Falló una solicitud del navegador. Comprueba si se puede completar la acción en la pantalla afectada.</target></trans-unit>
-      <trans-unit id="browserDiagnosticsExceptionGuidance" datatype="html"><source>The browser reported an unhandled exception. Reproduce the affected action if the error repeats or interrupts a task.</source><target>El navegador reportó una excepción sin manejar. Repite la acción afectada si el error vuelve a ocurrir o interrumpe una tarea.</target></trans-unit>
-      <trans-unit id="browserDiagnosticsRejectionGuidance" datatype="html"><source>An asynchronous browser operation failed. Reproduce the affected action if the error repeats or interrupts a task.</source><target>Falló una operación asíncrona del navegador. Repite la acción afectada si el error vuelve a ocurrir o interrumpe una tarea.</target></trans-unit>
+      <trans-unit id="shellPrivateNavigationLabel" datatype="html"><source>Private navigation</source><target>Navegación privada</target></trans-unit>
+      <trans-unit id="observabilityTitle" datatype="html"><source>Observability</source><target>Observabilidad</target></trans-unit>
+      <trans-unit id="observabilityActivity" datatype="html"><source>Activity</source><target>Actividad</target></trans-unit>
+      <trans-unit id="observabilityCount" datatype="html"><source>Count</source><target>Conteo</target></trans-unit>
+      <trans-unit id="observabilityNotFound" datatype="html"><source>Not found</source><target>No encontrado</target></trans-unit>
+      <trans-unit id="observabilityFailureRate" datatype="html"><source>Failure rate</source><target>Tasa de fallas</target></trans-unit>
+      <trans-unit id="observabilityCancelled" datatype="html"><source>Cancelled</source><target>Canceladas</target></trans-unit>
+      <trans-unit id="observabilityP50" datatype="html"><source>p50 (ms)</source><target>p50 (ms)</target></trans-unit>
+      <trans-unit id="observabilityP95" datatype="html"><source>p95 (ms)</source><target>p95 (ms)</target></trans-unit>
+      <trans-unit id="observabilityOperation" datatype="html"><source>Operation</source><target>Operación</target></trans-unit>
+      <trans-unit id="observabilityEvent" datatype="html"><source>Product event</source><target>Evento de producto</target></trans-unit>
+      <trans-unit id="observabilityFlow" datatype="html"><source>Browser flow</source><target>Flujo del navegador</target></trans-unit>
+      <trans-unit id="observabilityBrowserErrors" datatype="html"><source>Browser error reports</source><target>Reportes de errores del navegador</target></trans-unit>
+      <trans-unit id="observabilityBrowserErrorScope" datatype="html"><source> Up to 50 recent reports from Jaeger in the covered time range. </source><target>Hasta 50 reportes recientes de Jaeger en el intervalo cubierto.</target></trans-unit>
+      <trans-unit id="observabilityBrowserErrorApplication" datatype="html"><source>Application</source><target>Aplicación</target></trans-unit>
+      <trans-unit id="observabilityBrowserErrorKind" datatype="html"><source>Error category</source><target>Categoría de error</target></trans-unit>
+      <trans-unit id="observabilityBrowserErrorTrace" datatype="html"><source>Trace ID</source><target>ID de traza</target></trans-unit>
+      <trans-unit id="observabilityBrowserErrorLocation" datatype="html"><source>Compiled asset and position</source><target>Recurso compilado y posición</target></trans-unit>
+      <trans-unit id="observabilityBrowserErrorRelease" datatype="html"><source>Release fingerprint</source><target>Huella de la versión</target></trans-unit>
+      <trans-unit id="observabilityBrowserErrorsEmpty" datatype="html"><source> No browser error reports in this window. </source><target>No hay reportes de errores del navegador en este intervalo.</target></trans-unit>
+      <trans-unit id="observabilityBrowserErrorRequest" datatype="html"><source>Request failed</source><target>Solicitud fallida</target></trans-unit>
+      <trans-unit id="observabilityVolume" datatype="html"><source>Volume</source><target>Volumen</target></trans-unit>
+      <trans-unit id="observabilityLatency" datatype="html"><source>Latency (ms)</source><target>Latencia (ms)</target></trans-unit>
+      <trans-unit id="observabilityLatencyLegend" datatype="html"><source> p50 solid line, p95 dashed line </source><target>Línea continua para p50, línea discontinua para p95</target></trans-unit>
+      <trans-unit id="observabilityBucketValues" datatype="html"><source> View chart data by bucket (UTC) </source><target>Ver datos de la gráfica por intervalo (UTC)</target></trans-unit>
+      <trans-unit id="observabilityBucketStart" datatype="html"><source>Bucket start (UTC)</source><target>Inicio del intervalo (UTC)</target></trans-unit>
+      <trans-unit id="observabilityErrors" datatype="html"><source>Failures</source><target>Fallas</target></trans-unit>
+      <trans-unit id="observabilityWindow" datatype="html"><source> Counts and rates reflect the traces returned by Jaeger. Chart times are in UTC. </source><target>Los conteos y las tasas corresponden a las trazas devueltas por Jaeger. Las horas de las gráficas están en UTC.</target></trans-unit>
+      <trans-unit id="observabilityRefresh" datatype="html"><source> Refresh </source><target>Actualizar</target></trans-unit>
+      <trans-unit id="observabilityWindowLabel" datatype="html"><source>Time window</source><target>Intervalo</target></trans-unit>
+      <trans-unit id="observabilityFeature" datatype="html"><source>Feature</source><target>Función</target></trans-unit>
+      <trans-unit id="observabilityAllFeatures" datatype="html"><source>All features</source><target>Todas las funciones</target></trans-unit>
+      <trans-unit id="observabilityAllOperations" datatype="html"><source> All operations </source><target>Todas las operaciones</target></trans-unit>
+      <trans-unit id="observabilityDisabled" datatype="html"><source>Jaeger querying is disabled.</source><target>Las consultas a Jaeger están desactivadas.</target></trans-unit>
+      <trans-unit id="observabilityQueryError" datatype="html"><source> The Jaeger query failed. Refresh to try again. </source><target>Falló la consulta a Jaeger. Actualiza para volver a intentarlo.</target></trans-unit>
+      <trans-unit id="observabilityLimited" datatype="html"><source> The query reached its search limit. The measurements cover only the range shared by all searches. </source><target>La consulta alcanzó el límite de búsqueda. Las mediciones solo cubren el intervalo compartido por todas las búsquedas.</target></trans-unit>
+      <trans-unit id="observabilityCoveredRange" datatype="html"><source> Covered range (UTC) <x id="INTERPOLATION" equiv-text="{{ range.start | date: rangeFormat : &apos;UTC&apos; }}"/> – <x id="INTERPOLATION_1" equiv-text="{{ range.end | date: rangeFormat : &apos;UTC&apos; }}"/> </source><target>Intervalo cubierto (UTC) <x id="INTERPOLATION" equiv-text="{{ range.start | date: rangeFormat : &apos;UTC&apos; }}"/> – <x id="INTERPOLATION_1" equiv-text="{{ range.end | date: rangeFormat : &apos;UTC&apos; }}"/></target></trans-unit>
+      <trans-unit id="observabilityNoCoveredRange" datatype="html"><source>No complete time interval is available.</source><target>No hay un intervalo de tiempo completo disponible.</target></trans-unit>
+      <trans-unit id="observabilityBackend" datatype="html"><source>Backend debugging</source><target>Diagnóstico del servidor</target></trans-unit>
+      <trans-unit id="observabilityEmpty" datatype="html"><source>No matching backend traces in this window.</source><target>No hay trazas del servidor que coincidan en este intervalo.</target></trans-unit>
+      <trans-unit id="observabilitySummary" datatype="html"><source>Backend operations</source><target>Operaciones del servidor</target></trans-unit>
+      <trans-unit id="observabilityFailures" datatype="html"><source>Recent failures</source><target>Fallas recientes</target></trans-unit>
+      <trans-unit id="observabilityTraceHelp" datatype="html"><source> Each group shows the latest occurrence. Look up its example trace ID in the private Jaeger UI. </source><target>Cada grupo muestra la última ocurrencia. Busca el ID de traza de ejemplo en la interfaz privada de Jaeger.</target></trans-unit>
+      <trans-unit id="observabilityFailureSingle" datatype="html"><source>1 occurrence</source><target>1 ocurrencia</target></trans-unit>
+      <trans-unit id="observabilityFailureCount" datatype="html"><source> <x id="INTERPOLATION" equiv-text="{{ failure.count | number }}"/> occurrences </source><target><x id="INTERPOLATION" equiv-text="{{ failure.count | number }}"/> ocurrencias</target></trans-unit>
+      <trans-unit id="observabilityNoFailures" datatype="html"><source> No failures in the returned traces. </source><target>Las trazas devueltas no contienen fallas.</target></trans-unit>
+      <trans-unit id="observabilityUsage" datatype="html"><source>Browser usage</source><target>Uso del navegador</target></trans-unit>
+      <trans-unit id="observabilityUsageConsent" datatype="html"><source>Activity shared with browser diagnostics consent.</source><target>Actividad compartida con el consentimiento para el diagnóstico del navegador.</target></trans-unit>
+      <trans-unit id="observabilityUsageEmpty" datatype="html"><source> No matching browser activity in this window. </source><target>No hay actividad del navegador que coincida en este intervalo.</target></trans-unit>
+      <trans-unit id="observabilityLoading" datatype="html"><source>Loading telemetry…</source><target>Cargando telemetría…</target></trans-unit>
+      <trans-unit id="observabilityExampleTitle" datatype="html"><source>Telemetry example</source><target>Ejemplo de telemetría</target></trans-unit>
+      <trans-unit id="observabilityExampleDescription" datatype="html"><source> Run a synthetic server operation. The browser sends its own timing only with automatic diagnostics enabled. </source><target>Ejecuta una operación sintética del servidor. El navegador comparte su propia medición de tiempo solo cuando el diagnóstico automático está activado.</target></trans-unit>
+      <trans-unit id="observabilityExampleRun" datatype="html"><source> Run example </source><target>Ejecutar ejemplo</target></trans-unit>
+      <trans-unit id="observabilityExampleRunning" datatype="html"><source>Running example…</source><target>Ejecutando el ejemplo…</target></trans-unit>
+      <trans-unit id="observabilityExampleDone" datatype="html"><source>Example completed.</source><target>Ejemplo completado.</target></trans-unit>
+      <trans-unit id="observabilityExampleError" datatype="html"><source>The example could not complete.</source><target>No se pudo completar el ejemplo.</target></trans-unit>
+      <trans-unit id="observabilityFeatureApi" datatype="html"><source>API</source><target>API</target></trans-unit>
+      <trans-unit id="observabilityFeatureApp" datatype="html"><source>Application</source><target>Aplicación</target></trans-unit>
+      <trans-unit id="observabilityFeatureAuth" datatype="html"><source>Authentication</source><target>Autenticación</target></trans-unit>
+      <trans-unit id="observabilityFeatureBlog" datatype="html"><source>Blog</source><target>Blog</target></trans-unit>
+      <trans-unit id="observabilityFeatureContact" datatype="html"><source>Contact</source><target>Contacto</target></trans-unit>
+      <trans-unit id="observabilityFeatureObservability" datatype="html"><source>Observability</source><target>Observabilidad</target></trans-unit>
+      <trans-unit id="observabilityFeatureRealtime" datatype="html"><source>Realtime</source><target>Tiempo real</target></trans-unit>
+      <trans-unit id="observabilityFeatureSite" datatype="html"><source>Website</source><target>Sitio web</target></trans-unit>
+      <trans-unit id="observabilityFeatureSocialImages" datatype="html"><source>Social images</source><target>Imágenes para redes sociales</target></trans-unit>
+      <trans-unit id="observabilityFailed" datatype="html"><source>Error</source><target>Error</target></trans-unit>
+      <trans-unit id="observabilityErrorCancelled" datatype="html"><source>Cancelled</source><target>Cancelado</target></trans-unit>
+      <trans-unit id="observabilityErrorUnavailable" datatype="html"><source>Unavailable</source><target>No disponible</target></trans-unit>
+      <trans-unit id="observabilityErrorInternal" datatype="html"><source>Internal error</source><target>Error interno</target></trans-unit>
+      <trans-unit id="observabilityErrorInvalidRequest" datatype="html"><source>Invalid request</source><target>Solicitud no válida</target></trans-unit>
+      <trans-unit id="observabilityErrorUnauthenticated" datatype="html"><source>Unauthenticated</source><target>Sin autenticar</target></trans-unit>
+      <trans-unit id="observabilityErrorForbidden" datatype="html"><source>Forbidden</source><target>Acceso denegado</target></trans-unit>
+      <trans-unit id="observabilityErrorNotFound" datatype="html"><source>Not found</source><target>No encontrado</target></trans-unit>
+      <trans-unit id="observabilityErrorConflict" datatype="html"><source>Conflict</source><target>Conflicto</target></trans-unit>
+      <trans-unit id="observabilityErrorRateLimited" datatype="html"><source>Rate limited</source><target>Límite de solicitudes excedido</target></trans-unit>
+      <trans-unit id="observabilityRejected" datatype="html"><source>Rejected</source><target>Rechazo</target></trans-unit>
     </body>
   </file>
 </xliff>

@@ -1,10 +1,20 @@
 import { Location, NgOptimizedImage } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, afterRenderEffect, inject, signal, untracked, viewChild, type ElementRef } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  afterRenderEffect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+  type ElementRef,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { firstValueFrom, takeUntil } from 'rxjs';
+import { EmptyError, firstValueFrom, takeUntil } from 'rxjs';
 
+import type { BrowserActivityOutcome } from '@visomi-stack/web-shared-observability/lib/activity';
 import { loader } from '@visomi-stack/web-frontend-ui/lib/feedback';
 
 import { Field } from '../../../../shared/field/field';
@@ -18,6 +28,7 @@ import { Heading } from '../../../../ui/typography/heading';
 import { Link } from '../../../../ui/typography/link';
 import { Text } from '../../../../ui/typography/text';
 import { Session } from '../../session';
+import { BrowserTelemetry } from '../../../../shared/observability/browser-telemetry';
 import { ConsentNotice } from '../../../../shared/observability/consent-notice/consent-notice';
 
 @Component({
@@ -37,6 +48,7 @@ import { ConsentNotice } from '../../../../shared/observability/consent-notice/c
     Link,
     Text,
   ],
+  host: { '(window:pagehide)': "finishSignIn('cancelled')" },
   templateUrl: './password.html',
   styleUrl: './password.css',
 })
@@ -44,6 +56,8 @@ export class Password {
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
   private readonly session = inject(Session);
+  private readonly telemetry = inject(BrowserTelemetry, { optional: true });
+  private readonly lifetime = inject(DestroyRef);
   protected readonly restartHref = inject(Location).prepareExternalUrl('/admin/auth/sign-in');
 
   private readonly pin = viewChild(PinInput);
@@ -67,7 +81,10 @@ export class Password {
   protected readonly passwordLabel = $localize`:@@dashboardAccessPassword:Password`;
   protected readonly failureMessage = $localize`:@@dashboardAccessError:Access could not be verified. Please try again.`;
 
+  private readonly cancelSignIn = this.lifetime.onDestroy(() => this.finishSignIn('cancelled'));
   private readonly passwordInput = viewChild<ElementRef<HTMLInputElement>>('passwordInput');
+
+  private signInTimer?: (outcome: BrowserActivityOutcome) => void;
 
   async signIn(): Promise<void> {
     if (this.busy()) {
@@ -76,6 +93,7 @@ export class Password {
 
     this.busy.set(true);
     this.failed.set(false);
+    this.signInTimer = this.telemetry?.passwordSignInTimer();
 
     try {
       const session = await firstValueFrom(
@@ -99,7 +117,8 @@ export class Password {
       this.password.set('');
       this.passwordVisible.set(false);
       this.challenge.set(true);
-    } catch {
+    } catch (error) {
+      this.finishSignIn(error instanceof EmptyError ? 'cancelled' : 'error');
       this.failed.set(true);
     } finally {
       this.busy.set(false);
@@ -122,6 +141,7 @@ export class Password {
     }
 
     event.preventDefault();
+    this.finishSignIn('cancelled');
     this.flowId.set('');
     this.code.set('');
     this.password.set('');
@@ -144,9 +164,17 @@ export class Password {
     }
   }
 
+  protected finishSignIn(outcome: BrowserActivityOutcome): void {
+    const finish = this.signInTimer;
+
+    this.signInTimer = undefined;
+    finish?.(outcome);
+  }
+
   private async verify(code: string): Promise<void> {
     this.busy.set(true);
     this.failed.set(false);
+    this.signInTimer ??= this.telemetry?.passwordSignInTimer();
 
     try {
       await firstValueFrom(
@@ -166,8 +194,11 @@ export class Password {
 
       await this.session.signedIn();
 
+      this.finishSignIn('success');
+
       await this.router.navigate(['/admin/dashboard']);
-    } catch {
+    } catch (error) {
+      this.finishSignIn(error instanceof EmptyError ? 'cancelled' : 'error');
       this.code.set('');
       this.failed.set(true);
     } finally {

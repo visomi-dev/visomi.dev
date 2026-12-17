@@ -76,7 +76,6 @@ async function run(): Promise<void> {
         JSON.stringify({
           prepared: true,
           checks: 'configuration-and-existing-account',
-          privateMetrics: true,
           traceExport: Boolean(otlpReceiver(env)),
           interactiveAcceptanceRequired: true,
         }) + '\n',

@@ -1,0 +1,214 @@
+import { URL } from 'node:url';
+
+import { z } from 'zod';
+
+import {
+  featureForOperation,
+  isHttpOperation,
+  isJobOperation,
+  isPublicPageOperation,
+  isRealtimeOperation,
+} from '@visomi-stack/web-backend-shared/lib/observability/lib/http-operations';
+import {
+  aggregateTraces,
+  limitedSearchStart,
+  matchingSpans,
+  traceSearches,
+  type BackendSpan,
+  type TraceSearch,
+  telemetryWindowHours,
+  type ObservabilitySnapshot,
+  type TelemetrySelection,
+} from '@visomi-stack/web-shared-observability/lib/jaeger-traces';
+
+const searchDepth = 100;
+const failureLimit = 20;
+const timeoutMs = 5_000;
+const responseByteLimit = 2 * 1024 * 1024;
+
+const envelope = z.object({
+  result: z.object({ resourceSpans: z.array(z.unknown()).optional() }),
+  error: z.never().optional(),
+});
+const notFound = z.object({ error: z.object({ message: z.literal('No traces found') }) });
+
+function validQueryEndpoint(endpoint: URL | null): endpoint is URL {
+  return Boolean(
+    endpoint &&
+    ['http:', 'https:'].includes(endpoint.protocol) &&
+    !endpoint.username &&
+    !endpoint.password &&
+    (['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname) ||
+      /^[a-z0-9-]+\.railway\.internal$/.test(endpoint.hostname)),
+  );
+}
+
+function queryConnection(environment: NodeJS.ProcessEnv) {
+  const { JAEGER_QUERY_URL: url, JAEGER_QUERY_USERNAME: username, JAEGER_QUERY_PASSWORD: password } = environment;
+
+  if (!url && !username && !password) {
+    return { state: 'disabled' } as const;
+  }
+
+  const endpoint = url && !/[?#]/.test(url) ? URL.parse(url) : null;
+  const usesBasicAuth = Boolean(username) || Boolean(password);
+  const validBasicAuth = Boolean(username && password && !username.includes(':'));
+
+  if (!validQueryEndpoint(endpoint) || (usesBasicAuth && !validBasicAuth)) {
+    return { state: 'query_error' } as const;
+  }
+
+  endpoint.pathname = `${endpoint.pathname.replace(/\/$/, '')}/api/v3/traces`;
+  const headers = new Headers({ accept: 'application/json' });
+
+  if (usesBasicAuth) {
+    headers.set('authorization', `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`);
+  }
+
+  return { state: 'configured', endpoint, headers } as const;
+}
+
+export function createObservabilityQuery(environment: NodeJS.ProcessEnv) {
+  const connection = queryConnection(environment);
+
+  return async (selection: TelemetrySelection): Promise<ObservabilitySnapshot> => {
+    if (connection.state !== 'configured') {
+      return { state: connection.state };
+    }
+
+    const end = Date.now();
+    const start = end - telemetryWindowHours[selection.window] * 3_600_000;
+    const deadline = new AbortController();
+
+    try {
+      const signal = AbortSignal.any([deadline.signal, AbortSignal.timeout(timeoutMs)]);
+      const results = await Promise.all(
+        traceSearches.map((search) => fetchWindow(connection, search, selection, start, end, signal)),
+      );
+      const limited = results.some(({ limitedFrom }) => limitedFrom !== undefined);
+      const coveredStart = Math.max(start, ...results.map(({ limitedFrom }) => limitedFrom ?? start));
+      const { backend, usage, browserErrors } = aggregateTraces(
+        results.flatMap(({ spans }) => spans),
+        { featureForOperation: operationFeature, isPublicPageOperation },
+        {
+          ...selection,
+          start: coveredStart * 1000,
+          end: end * 1000,
+        },
+      );
+
+      return {
+        state: 'ready',
+        ...(limited
+          ? { limited: true, coveredRange: coveredStart < end ? { start: coveredStart, end } : null }
+          : { limited: false }),
+        backend: { ...backend, failures: backend.failures.slice(0, failureLimit) },
+        usage: { ...usage, failures: usage.failures.slice(0, failureLimit) },
+        browserErrors,
+      };
+    } catch {
+      return { state: 'query_error' };
+    } finally {
+      deadline.abort();
+    }
+  };
+}
+
+function operationFeature(value: unknown, name: BackendSpan) {
+  const allowed = {
+    'http.request': isHttpOperation,
+    'realtime.operation': isRealtimeOperation,
+    'job.execute': isJobOperation,
+  };
+
+  return allowed[name](value) ? featureForOperation(value) : undefined;
+}
+
+async function fetchWindow(
+  { endpoint, headers }: { endpoint: URL; headers: Headers },
+  search: TraceSearch,
+  { feature, operation }: TelemetrySelection,
+  start: number,
+  end: number,
+  signal: AbortSignal,
+) {
+  const url = new URL(endpoint);
+
+  const params = new URLSearchParams({
+    'query.serviceName': search.service,
+    'query.operationName': search.operation,
+    'query.startTimeMin': new Date(start).toISOString(),
+    'query.startTimeMax': new Date(end).toISOString(),
+    'query.searchDepth': String(searchDepth),
+    'query.rawTraces': 'true',
+  });
+  const attributes: Record<string, string> = {};
+
+  if (feature && search.operation !== 'frontend.error') {
+    attributes['feature'] = feature;
+  }
+
+  if (operation && !search.operation.startsWith('frontend.')) {
+    attributes['operation'] = operation;
+  }
+
+  if (Object.keys(attributes).length) {
+    params.set('query.attributes', JSON.stringify(attributes));
+  }
+
+  url.search = params.toString();
+
+  const response = await fetch(url, { headers, signal, redirect: 'error' });
+  const body = await readBoundedBody(response);
+  const lines: unknown[] = body
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+
+  if (response.status === 404 && lines.length === 1 && notFound.safeParse(lines[0]).success) {
+    return { spans: [], limitedFrom: undefined };
+  }
+
+  if (!response.ok || !lines.length) {
+    throw new Error('jaeger_query_failed');
+  }
+
+  // A streaming error can follow otherwise valid envelopes. Reject partial responses.
+  const traces = lines.map((line) => envelope.parse(line));
+  const spans = [...matchingSpans(traces, search)];
+
+  return { spans, limitedFrom: limitedSearchStart(spans, attributes, start, end, searchDepth) };
+}
+
+async function readBoundedBody(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+
+  if (!reader) {
+    throw new Error('jaeger_query_failed');
+  }
+
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let body = '';
+
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+
+      if (done) {
+        return body + decoder.decode();
+      }
+
+      bytes += value.byteLength;
+
+      if (bytes > responseByteLimit) {
+        throw new Error('jaeger_response_too_large');
+      }
+
+      body += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}

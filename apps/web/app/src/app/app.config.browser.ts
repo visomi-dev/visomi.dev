@@ -25,6 +25,7 @@ const browserConfig: ApplicationConfig = {
     provideHttpClient(withFetch(), withInterceptors([sessionInterceptor, browserErrorsInterceptor])),
     provideEnvironmentInitializer(() => {
       inject(BrowserRoutePerformance);
+      inject(BrowserTelemetry).observeNavigation();
     }),
   ],
 };

@@ -6,7 +6,7 @@
 >
   <app-sidebar
     label="Private navigation"
-    i18n-label="@@metricsNavigationLabel"
+    i18n-label="@@shellPrivateNavigationLabel"
     navigationId="admin-sidebar-navigation"
     class="lg:gap-4 lg:p-3"
   >
@@ -155,7 +155,7 @@
 
   <app-consent-notice class="block [--ui-consent-bottom:4rem]" />
 
-  <nav appUI="navbar" aria-label="Private navigation" i18n-aria-label="@@metricsNavigationLabel">
+  <nav appUI="navbar" aria-label="Private navigation" i18n-aria-label="@@shellPrivateNavigationLabel">
     @for (link of links; track link.path) {
       <a
         appUI="nav-item"
@@ -204,7 +204,7 @@
   class="mobile-navigation"
 >
   <header class="flex items-center justify-between gap-3">
-    <h2 appUI uiSize="sm" id="mobile-navigation-title" i18n="@@metricsNavigationLabel">Private navigation</h2>
+    <h2 appUI uiSize="sm" id="mobile-navigation-title" i18n="@@shellPrivateNavigationLabel">Private navigation</h2>
 
     <button
       appUI
@@ -222,7 +222,7 @@
     </button>
   </header>
 
-  <nav class="space-y-2" aria-label="Private navigation" i18n-aria-label="@@metricsNavigationLabel">
+  <nav class="space-y-2" aria-label="Private navigation" i18n-aria-label="@@shellPrivateNavigationLabel">
     @for (link of links; track link.path) {
       <a
         appUI="nav-item"

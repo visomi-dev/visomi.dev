@@ -1,0 +1,68 @@
+<section
+  appUI="card"
+  padding="sm"
+  layout="plain"
+  aria-labelledby="observability-browser-errors"
+  class="min-w-0 space-y-3"
+>
+  <h2 appUI uiSize="sm" id="observability-browser-errors" i18n="@@observabilityBrowserErrors">Browser error reports</h2>
+
+  @if (reports().length) {
+    <p appUI tone="muted" i18n="@@observabilityBrowserErrorScope">
+      Up to 50 recent reports from Jaeger in the covered time range.
+    </p>
+
+    <ul class="space-y-2">
+      @for (report of reports(); track $index) {
+        <li>
+          <details appUI class="min-w-0">
+            <summary class="cursor-pointer break-words outline-offset-4">
+              {{ copy[report.screen] }} · {{ codeLabels[report.code] }} ·
+              {{ report.at / 1_000 | date: 'medium' : 'UTC' }} UTC
+            </summary>
+
+            <dl class="grid gap-x-4 gap-y-1 pt-3 sm:grid-cols-[max-content_minmax(0,1fr)]">
+              <dt i18n="@@observabilityBrowserErrorApplication">Application</dt>
+
+              <dd>
+                <code appUI variant="plain">{{ report.application }}</code>
+              </dd>
+
+              <dt i18n="@@observabilityBrowserErrorKind">Error category</dt>
+
+              <dd>
+                <code appUI variant="plain">{{ report.kind }}</code>
+              </dd>
+
+              <dt i18n="@@observabilityBrowserErrorTrace">Trace ID</dt>
+
+              <dd>
+                <code appUI variant="plain" class="break-all">{{ report.traceId }}</code>
+              </dd>
+
+              @if (report.location; as location) {
+                <dt i18n="@@observabilityBrowserErrorLocation">Compiled asset and position</dt>
+
+                <dd>
+                  <code appUI variant="plain" class="break-all"
+                    >{{ location.asset }}:{{ location.line }}:{{ location.column }}</code
+                  >
+                </dd>
+
+                <dt i18n="@@observabilityBrowserErrorRelease">Release fingerprint</dt>
+
+                <dd>
+                  <code appUI variant="plain" class="break-all">{{ report.release }}</code>
+                </dd>
+              }
+            </dl>
+          </details>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p appUI tone="muted" role="status" i18n="@@observabilityBrowserErrorsEmpty">
+      No browser error reports in this window.
+    </p>
+  }
+</section>

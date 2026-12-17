@@ -14,7 +14,7 @@ All routes are relative to `/app/en/` or `/app/es/`:
 | `admin/auth/sign-in`                                                                       | Public owner sign-in; password and existing email/TOTP challenge only | SSR, private/no-store                                                  |
 | `admin/dashboard`                                                                          | Verified owner                                                        | SSR contact list; guarded client navigation                            |
 | `admin/contacts/:id`                                                                       | Verified owner                                                        | SSR contact detail; independently authorized API                       |
-| `admin/metrics`                                                                            | Verified owner                                                        | SSR process metrics; independently authorized API                      |
+| `admin/observability`                                                                      | Verified owner                                                        | Browser-loaded Jaeger snapshot; independently authorized API           |
 | `admin`, retired `access`, `dashboard`, `dashboard/:id`, `metrics`, unknown paths/suffixes | 404 for every identity                                                | Actual HTTP 404 for direct requests; Angular 404 for client navigation |
 
 The adapted sign-in preserves the reference's centered card, restrained zinc surfaces,
@@ -41,7 +41,7 @@ remain closed. UI reuse does not broaden backend authorization.
 Private SSR can embed authorized contact data. Request cookies are forwarded only to
 allowlisted read-only same-origin APIs, HTTP transfer caching is disabled, and HTML
 is `private, no-store` without ETags. A client guard is not the authorization boundary.
-Server handlers continue to authorize every list/detail/metrics API request.
+Server handlers authorize each contact and observability API request.
 
 Browser capture sends only the shared allowlist: application, fixed code, error kind,
 screen, approved asset fingerprint/position and validated correlation when available.

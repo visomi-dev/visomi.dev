@@ -1,0 +1,122 @@
+<section appUI="card" padding="sm" layout="plain" class="min-w-0 space-y-3" [attr.aria-labelledby]="id()">
+  <h3 appUI uiSize="sm" [id]="id()">{{ label() }}</h3>
+  @let buckets = series().buckets;
+  @let bucketWidth = buckets[1].at - buckets[0].at;
+  @let axisFormat =
+    bucketWidth < 1_000_000 ? 'HH:mm:ss.SSS' : bucketWidth < 60_000_000 ? 'MMM d, HH:mm:ss' : 'MMM d, HH:mm';
+  @let start = buckets[0].at / 1000 | date: axisFormat : 'UTC';
+  @let end = buckets[buckets.length - 1].at / 1000 | date: axisFormat : 'UTC';
+
+  <div class="grid gap-4 xl:grid-cols-3">
+    <figure class="min-w-0 space-y-2">
+      <figcaption appUI="text" [id]="id() + '-volume'" i18n="@@observabilityVolume">Volume</figcaption>
+
+      <app-line-chart
+        [values]="counts()"
+        [scale]="{ max: maxCount(), label: maxCount() | number }"
+        [labelledBy]="id() + ' ' + id() + '-volume'"
+        [describedBy]="id() + '-table-label'"
+        [startLabel]="start"
+        [endLabel]="end"
+      />
+    </figure>
+
+    <figure class="min-w-0 space-y-2">
+      <figcaption appUI="text" [id]="id() + '-rate'" i18n="@@observabilityFailureRate">Failure rate</figcaption>
+
+      <app-line-chart
+        [values]="rates()"
+        [scale]="{ max: 1, label: 1 | percent }"
+        [labelledBy]="id() + ' ' + id() + '-rate'"
+        [describedBy]="id() + '-table-label'"
+        [startLabel]="start"
+        [endLabel]="end"
+      />
+    </figure>
+
+    <figure class="min-w-0 space-y-2">
+      <figcaption appUI="text" [id]="id() + '-latency'" i18n="@@observabilityLatency">Latency (ms)</figcaption>
+
+      <app-line-chart
+        [values]="p50()"
+        [comparison]="p95()"
+        [scale]="{ max: maxLatency(), label: maxLatency() | number: '1.0-1' }"
+        [labelledBy]="id() + ' ' + id() + '-latency'"
+        [describedBy]="id() + '-legend ' + id() + '-table-label'"
+        [startLabel]="start"
+        [endLabel]="end"
+      />
+
+      <p appUI tone="muted" uiSize="xs" [id]="id() + '-legend'" i18n="@@observabilityLatencyLegend">
+        p50 solid line, p95 dashed line
+      </p>
+    </figure>
+  </div>
+
+  <details appUI>
+    <summary class="cursor-pointer outline-offset-4" [id]="id() + '-table-label'" i18n="@@observabilityBucketValues">
+      View chart data by bucket (UTC)
+    </summary>
+
+    <div
+      class="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2"
+      tabindex="0"
+      role="group"
+      [attr.aria-labelledby]="id() + ' ' + id() + '-table-label'"
+    >
+      <table appUI role="table" [attr.aria-labelledby]="id() + ' ' + id() + '-table-label'">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col" i18n="@@observabilityBucketStart">Bucket start (UTC)</th>
+
+            <th role="columnheader" scope="col" i18n="@@observabilityCount">Count</th>
+
+            <th role="columnheader" scope="col" i18n="@@observabilityNotFound">Not found</th>
+
+            <th role="columnheader" scope="col" i18n="@@observabilityErrors">Failures</th>
+
+            <th role="columnheader" scope="col" i18n="@@observabilityFailureRate">Failure rate</th>
+
+            <th role="columnheader" scope="col" i18n="@@observabilityP50">p50 (ms)</th>
+
+            <th role="columnheader" scope="col" i18n="@@observabilityP95">p95 (ms)</th>
+          </tr>
+        </thead>
+
+        <tbody role="rowgroup">
+          @for (bucket of buckets; track bucket.at) {
+            <tr role="row">
+              <th role="rowheader" scope="row">
+                {{ bucket.at / 1000 | date: (bucketWidth < 1_000_000 ? 'MMM d, y, HH:mm:ss.SSS' : 'medium') : 'UTC' }}
+              </th>
+
+              <td role="cell">
+                {{ bucket.count | number }}
+              </td>
+
+              <td role="cell">
+                {{ bucket.notFound | number }}
+              </td>
+
+              <td role="cell">
+                {{ bucket.failed | number }}
+              </td>
+
+              <td role="cell">
+                {{ bucket.count > bucket.notFound ? (bucket.failureRate | percent: '1.0-1') : '—' }}
+              </td>
+
+              <td role="cell">
+                {{ bucket.p50 === null ? '—' : (bucket.p50 | number: '1.0-1') }}
+              </td>
+
+              <td role="cell">
+                {{ bucket.p95 === null ? '—' : (bucket.p95 | number: '1.0-1') }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
