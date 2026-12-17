@@ -27,7 +27,7 @@ const canonicalPath = blogPagePath(locale, page);
     page="blog"
     rssPath={blogFeedPath(locale)}
     title={page === 1 ? title : `${title} – ${pageLabel}`}
-    description={t('blogDescription')}
+    description={t('blogMetaDescription')}
     canonicalPath={canonicalPath}
     alternatePaths={page === 1 ? undefined : { [locale]: canonicalPath }}
   >

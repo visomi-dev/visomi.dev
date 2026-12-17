@@ -7,6 +7,7 @@
   "navStack": "// STACK",
   "navBlog": "// BLOG",
   "blogDescription": "What I learn building Nive and Visomi Stack, written for developers who ship alone or in small teams.",
+  "blogMetaDescription": "What I learn building Nive and Visomi Stack, written for developers who ship alone or in small teams. Articles in English and Spanish.",
   "blogEmpty": "No posts have been published yet.",
   "blogPagination": "Blog pagination",
   "blogPrevious": "Previous page",
