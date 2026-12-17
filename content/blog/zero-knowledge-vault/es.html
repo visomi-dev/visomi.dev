@@ -1,0 +1,115 @@
+<p>
+  El 7 de diciembre de 2026 quedó escrito un problema en el paquete de revisión criptográfica de Visomi Stack. Tras
+  perder todos los dispositivos, la bóveda puede recuperar contenido autenticado y aun así abrir una versión anterior.
+  La firma de esa versión puede ser válida aunque el servidor haya retenido un cambio posterior. Para entender por qué,
+  voy a seguir un dato desde que el navegador lo guarda hasta que otro dispositivo intenta leerlo.
+</p>
+
+<h2>Dónde se cifra el contenido</h2>
+
+<p>
+  En el modo de conocimiento cero, el navegador cifra cada unidad antes de enviarla. Usa una clave de cifrado de datos,
+  o DEK, generada al azar para un ámbito y una generación. El ámbito puede ser un espacio de una organización, un grupo
+  o un recurso. Si varios registros comparten ámbito y generación, comparten esa clave. El diseño cifra unidades por
+  separado para que el navegador pueda abrir la que necesita en ese momento.
+</p>
+
+<figure>
+  <pre><code>Navegador inscrito                    Servidor de persistencia
+  DEK disponible al desbloquear         metadatos y claves publicas
+  registro -&gt; cifrado  --------------&gt; unidad cifrada
+  registro &lt;- descifrado &lt;------------ unidad cifrada</code></pre>
+
+  <figcaption>
+    El navegador usa la clave en ambos sentidos. El servidor conserva la unidad cifrada y los metadatos que necesita
+    para servirla.
+  </figcaption>
+</figure>
+
+<p>
+  El servidor comprueba la sesión de la cuenta y el acceso al ámbito. Puede recibir y devolver el contenido cifrado sin
+  tener una clave que lo abra. La identidad de la cuenta sigue siendo visible. También lo son el ámbito, el tamaño y el
+  momento de las operaciones. Si el contenido dice cuánto pagué por algo, ese importe va dentro de la unidad cifrada.
+</p>
+
+<p>
+  En el SDK del navegador, estas dos llamadas delimitan ese recorrido. <code>encrypt</code> prepara el sobre cifrado
+  para la cola de sincronización. <code>decrypt</code> abre el sobre recibido en el navegador. El contexto incluye el
+  ámbito de la clave, el identificador del objeto y la revisión. El cliente autentica ese contexto al abrir el sobre, de
+  modo que una unidad válida para otro objeto no sirve como sustituto.
+</p>
+
+<pre><code>const envelope = await vault.encrypt(context, plaintext);
+const bytes = await vault.decrypt(context, envelope);</code></pre>
+
+<h2>Cómo llega la clave a cada navegador</h2>
+
+<p>
+  Después de iniciar sesión, el navegador inscrito todavía tiene que desbloquear la bóveda. Una llave de acceso
+  compatible con la extensión PRF de WebAuthn produce allí un secreto para abrir la copia cifrada de la clave. Su
+  resultado se queda en el navegador. Si configuré un PIN local, el navegador usa Argon2id para derivar ese secreto a
+  partir de seis dígitos. Una vez configurado, el PIN funciona sin conexión.
+</p>
+
+<p>
+  Elegí ese PIN como alternativa para los clientes sin PRF. Alguien que copie el almacenamiento cifrado puede probar los
+  seis dígitos por su cuenta. Argon2id encarece cada intento, pero el servidor no puede limitar esos intentos. El
+  navegador guarda la identidad privada con la que el dispositivo firma las solicitudes bajo una protección local
+  separada de la clave de los datos.
+</p>
+
+<p>
+  Un navegador nuevo empieza sin esa custodia. Para inscribirlo en una bóveda existente, un dispositivo autorizado
+  aprueba la solicitud y cifra la DEK para la clave pública del destinatario. El servidor comprueba la aprobación y
+  entrega el paquete. Solo el destinatario tiene la clave privada para abrir ese envío. Que un proveedor sincronice la
+  llave de acceso no copia por sí solo la custodia local de la bóveda.
+</p>
+
+<figure>
+  <pre><code>Dispositivo autorizado
+    | aprueba y cifra la DEK para el destinatario
+    v
+Servidor
+    | comprueba la aprobacion y entrega la DEK cifrada
+    v
+Dispositivo nuevo
+    | abre la entrega con su clave privada
+    v
+DEK disponible en el dispositivo nuevo</code></pre>
+
+  <figcaption>Entrega de la clave a un dispositivo aprobado.</figcaption>
+</figure>
+
+<p>
+  La variante de ejemplo con respaldo admite un archivo de recuperación que guarda la persona usuaria. Ese archivo lleva
+  una identidad privada de recuperación y una referencia firmada al estado de la lista de dispositivos. Si la política
+  lo habilitó y la identidad sigue autorizada, puede aprobar un dispositivo nuevo. El archivo merece el mismo cuidado
+  que cualquier secreto que concede acceso. En el SDK también existe una envoltura de recuperación que abre solo una
+  clave de datos y carece de esa autoridad.
+</p>
+
+<h2>Qué puede demostrar una restauración</h2>
+
+<p>
+  Mientras la bóveda está abierta, un navegador comprometido, una extensión con privilegios o un ataque XSS pueden leer
+  el contenido o usar las claves en memoria. El protocolo tampoco ofrece secreto hacia adelante: si alguien conserva el
+  contenido cifrado y más tarde obtiene una DEK antigua, puede leer lo que quedó cifrado con ella. Rotar la clave puede
+  proteger contenido nuevo una vez excluida la identidad comprometida.
+</p>
+
+<p>
+  Tras perder todos los dispositivos, el archivo ayuda a verificar desde una referencia de membresía anterior. Con las
+  claves necesarias, el navegador recuperado puede comprobar las firmas y abrir el estado que recibe. El servidor
+  todavía puede omitir un punto de control más reciente. Sin una referencia actual obtenida por otra vía, el navegador
+  carece de una prueba de que recibió la última versión.
+</p>
+
+<p>
+  La revisión criptográfica independiente es un requisito de lanzamiento para VIS-68, que cubre el cifrado y el control
+  de nonces por clave, y para VIS-71, que cubre la sincronización autenticada y la restauración después de compactar el
+  historial. Lo siguiente es determinar qué garantía de vigencia puede ofrecer esa restauración y cómo debe comunicarla
+  la app. Dejé las preguntas concretas en el
+  <a href="https://github.com/visomi-dev/visomi-stack/blob/main/docs/reviews/crypto-review-package.md"
+    >paquete de revisión criptográfica</a
+  >.
+</p>

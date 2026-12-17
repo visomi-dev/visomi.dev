@@ -1,108 +1,133 @@
-<h2>The work that repeats with every product</h2>
+<p>
+  On November 16, 2026, I restored sign-in to my private dashboard on visomi.dev. Submitting the password only started
+  the request. The form had to pick up the email or authenticator-code challenge from the API, finish it, and refresh
+  the session before opening the dashboard.
+</p>
+
+<h2>A sign-in flow for every product</h2>
 
 <p>
-  A new product can begin with one clear idea. Before anyone can try it, there are practical questions to answer. How
-  does someone sign in? Which parts of the application need access to stored records? What should appear in a trace when
-  a request fails? How do we run the relevant browser checks and put the result behind a public URL? Each question is
-  worth answering deliberately. Repeating the whole exercise for every product makes those answers harder to compare and
-  maintain.
+  I've worked on separate sign-in screens before. Data Go, a call center product I worked on in 2024, had its own login
+  screen for a product built around agents and supervisors. AWS Cognito was part of its stack. For my portfolio, the
+  account requirement was different: the private dashboard belonged to a configured owner with a verified email. The
+  November migration already used Visomi Stack for account authentication, and I still wrote the screen that handled the
+  portfolio's sign-in.
 </p>
 
 <p>
-  Visomi Stack is a reusable application foundation built with Nx and TypeScript. The idea is to give those recurring
-  decisions a common home while leaving product rules with the team that owns them. Its approach combines Screaming
-  Architecture and Domain-Driven Design. A feature folder names a domain or capability, and its behavior and contracts
-  live close together. Infrastructure used by several domains belongs in shared libraries. That gives someone opening
-  the repository a practical first step: find the capability they intend to change and follow its boundary.
-</p>
-
-<h2>One entry point and explicit boundaries</h2>
-
-<p>
-  One Express gateway hosts the compiled Express API, the Astro website, and the Angular application with server-side
-  rendering. The executable owns the public HTTP listener and the lifecycle of its shared resources. That arrangement
-  gives all three surfaces a common public origin. The architecture sets aside a worker boundary for background
-  processing. Realtime has a concrete role in the Vault example: it sends a cursor hint to approved subscribers, and the
-  browser fetches the encrypted changes through its authorized HTTP endpoint.
+  In that screen, the first request went to <code>/api/auth/session</code> for a CSRF token. The password request used
+  that token and returned a challenge ID. The form held onto the ID while the owner entered the code, then sent it back
+  with the answer. Once the API accepted it, the app refreshed the session and opened the admin dashboard. The
+  portfolio's product rule was about who could open the dashboard. The rest of the work was getting the browser and the
+  API to agree that the owner had signed in.
 </p>
 
 <p>
-  Authentication is one of the common capabilities. The documented flows include passkeys, passwords, Google sign-in,
-  and email one-time codes. The API also supports email verification, TOTP, backup codes, and restricted recovery and
-  device enrollment. PostgreSQL stores sessions, and API mutations require the configured origin and a session-bound
-  CSRF token. For Vault, signing in and unlocking browser custody are separate actions. That distinction matters when
-  deciding what a verified account can do and what still requires a local key.
+  The Stack work shows how much code lives on that side of the line. On October 25, I added passkey authentication with
+  PostgreSQL-backed sessions. On November 2, I added the localized sign-in UI. By the November 23 revision Nive started
+  from, 78 non-merge commits had touched the auth directories for the API or the browser app. That count includes tests
+  and refactoring. One change kept a late session write from undoing a revocation, which matters when somebody signs out
+  while another request is still finishing.
 </p>
 
-<h2>Decide who can read the data</h2>
+<h2>What Nive started with on November 23</h2>
 
 <p>
-  The persistence ADR makes the policy explicit for each business domain. It declares where content lives, who can
-  process it, and who is authorized to receive or change it. SaaS domains are readable by authorized server code.
-  Zero-knowledge domains use client-held keys. A hybrid product can combine both in different domains. Account and
-  session data remain readable by the service in every mode. For a product team, that makes the data boundary a concrete
-  choice it can describe for each domain.
-</p>
-
-<p>
-  The Cloud and Vault examples make the choice easier to see. Cloud writes notes to PostgreSQL and supports sharing
-  through explicit grants and row-level rules. Trusted services and database administrators can read stored Cloud
-  content. In Vault, an enrolled browser unlocks with the WebAuthn PRF extension on a supported passkey or with an
-  explicit offline PIN. Before a pending edit goes out, the browser encrypts it and saves it in an IndexedDB outbox. In
-  the backed example, private S3-compatible object storage holds the encrypted envelope. PostgreSQL holds its reference
-  and access metadata. Approved devices can pull the encrypted history and open it with their own local custody. These
-  examples give a team concrete paths to examine before choosing a policy for its own records.
-</p>
-
-<h2>Decide what to test and what to collect</h2>
-
-<p>
-  On pull requests, Nx impact and Playwright feature-area tags guide end-to-end selection. Shared changes can reach the
-  suites that consume them, and ambiguous changes fall back to all specs in affected projects. CI runs the full suites
-  on pushes to main and on manual requests. On the deployment side, the repository documents a Railway gateway profile
-  with checked-in migrations as a pre-deploy step. Those are two places where making ownership explicit helps when an
-  application grows beyond its first feature.
-</p>
-
-<p>
-  OpenTelemetry trace export starts off and requires a configured private receiver. Automatic browser reporting starts
-  off too, with a visitor choice governing sharing. A visit report carries the allowed page category and language.
-  Application telemetry uses a field and value allowlist that excludes customer identifiers, request bodies, and tokens.
-  These limits make telemetry configuration another design task worth handling alongside the feature itself.
-</p>
-
-<h2>What still needs a decision</h2>
-
-<p>
-  The persistence work is provisional.
-  <strong
-    >The independent cryptographic review is pending and is a release barrier for the Vault encryption and
-    synchronization work.</strong
+  I initialized Nive from merge #48 of Visomi Stack. Passkey sign-in was already wired from the browser to the API in
+  Nive's first commit. So were the PostgreSQL session store and the CSRF check on writes to <code>/api/auth</code>,
+  which checks the request origin and a token tied to the session. The following excerpt from the
+  <a
+    href="https://github.com/visomi-dev/visomi-stack/blob/caa7e5597906f389fa515002ce1f5a1e17815349/apps/web/app/src/app/auth/passkeys/passkeys.ts#L98"
+    >Stack passkey client</a
   >
-  The six-digit offline PIN is a usability trade-off: someone who copies the encrypted wrapper can attempt guesses
-  offline. Vault assumes a trusted browser client. Compromised client code can read plaintext or use keys while the
-  vault is unlocked. The service can also see metadata such as the size and timing of operations.
+  is the code Nive inherited.
+</p>
+
+<pre><code>const options = await this.http.request&lt;&#123; challengeId: string; options: PublicKeyCredentialRequestOptionsJSON &#125;&gt;(
+  'POST',
+  '/passkeys/authentication/options',
+  &#123;&#125;,
+  signal,
+);
+
+signal.throwIfAborted();
+
+const response = await startAuthentication(&#123; optionsJSON: options.options, useBrowserAutofill: conditional &#125;);
+
+signal.throwIfAborted();
+
+const result = await this.http.request&lt;SessionView&gt;(
+  'POST',
+  '/passkeys/authentication/verify',
+  &#123; challengeId: options.challengeId, response &#125;,
+  signal,
+);</code></pre>
+
+<p>
+  The API supplies the challenge options. The browser calls the authenticator, and the API verifies the proof it sends
+  back. The gateway serves the site, app and API from one origin. When a signed-in person asks for an app page, Angular
+  can render the request with the session the gateway passes in.
+</p>
+
+<figure>
+  <pre><code>Browser
+   |
+   v
+Gateway (one origin)
+   |-- /             -&gt; Astro public site
+   |-- /app          -&gt; Angular application (SSR)
+   `-- /api          -&gt; Express API
+         /api/auth   -&gt; sign-in and sessions</code></pre>
+
+  <figcaption>One gateway serves the public pages and sends the session with the request to Angular.</figcaption>
+</figure>
+
+<p>
+  The inherited gateway test goes through sign-out and then signs back in with a passkey. Its closing assertions check
+  the session returned by the API, down to the ID of the account that registered the credential. This is from the
+  <a
+    href="https://github.com/visomi-dev/visomi-stack/blob/caa7e5597906f389fa515002ce1f5a1e17815349/apps/web/gateway/e2e/authentication.e2e.spec.ts#L70"
+    >Stack test</a
+  >
+  that was already in Nive's first commit.
+</p>
+
+<pre><code>const loggedIn = await login.json();
+
+expect(login.status()).toBe(200);
+expect(loggedIn).toMatchObject(&#123; authenticated: true, user: &#123; id: identity.user.id &#125; &#125;);</code></pre>
+
+<p>
+  Before that assertion, the test checks that the session cookie changes when the account is verified. It also checks
+  that the signed-in cookie stops granting access after logout. The session store protects that result even if a request
+  finishes late. PostgreSQL rejects an update that would bring a revoked session back. Nive inherited those behaviors
+  and the test alongside the sign-in screen.
 </p>
 
 <p>
-  Freshness after total device loss remains an open decision. A saved recovery file anchors an earlier membership
-  checkpoint, so the recovered state may be behind. The review also leaves decisions about custody of the recovery file,
-  how much history a new enrollment can receive, and how to establish a bound on encryption operations across copied or
-  restored clients. Product recovery decisions and applicable privacy wording still need approval. Physical iPhone
-  Safari validation of Vault is pending as well.
+  Later that same day, I used Nive's inherited sign-in and registration flow to decide what a new account should see.
+  After verified registration, the welcome screen pointed to a dashboard with sample data and introduced budgeting as a
+  future step. Returning accounts kept their usual route. Nive's browser test could use the existing password
+  registration and email verification to check when the welcome screen appeared. It ran that journey in English and
+  Spanish.
 </p>
 
 <p>
-  An exposed data key can still open older data encrypted under that key. When the stored history has been compacted, an
-  expired replica may need both usable keys and an eligible signed checkpoint to recover. Providers have their own
-  backup retention. The review still has to address the lifetime of the signing and key-delivery choices. Native and
-  desktop clients would need their own verification.
+  At the end of that Nive test, the browser visits the example dashboard and then navigates directly to
+  <code>/welcome</code> again. The account still has a session, and the app takes it to Home. The welcome route is tied
+  to the navigation that follows verified registration, so a returning customer can keep using the ordinary route into
+  the app.
 </p>
 
-<ul>
-  <li><a href="/stack/">Read the Stack architecture overview</a></li>
+<p>
+  Working on my own, I can carry the account flow into a new app and spend the first product change on what happens
+  after someone gets in. On November 23, that meant a newly verified account could explore an example dashboard. Nive
+  could change that first visit while keeping the same sign-in and session code. The
+  <a href="/stack/">Visomi Stack page</a> describes the foundation I used.
+</p>
 
-  <li><a href="https://stack.visomi.dev">Visit stack.visomi.dev</a></li>
-
-  <li><a href="https://github.com/visomi-dev/visomi-stack">Explore the repository on GitHub</a></li>
-</ul>
+<p>
+  Next I'll follow the other key a browser needs in Nive. A session identifies the account, while the vault key opens
+  the private records. I’ll look at where that key lives and how it reaches an approved device. The implementation is in
+  the <a href="https://github.com/visomi-dev/visomi-stack">Visomi Stack repository</a>.
+</p>

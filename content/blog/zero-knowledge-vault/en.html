@@ -1,0 +1,109 @@
+<p>
+  The December 7, 2026 crypto review package for Visomi Stack describes a problem after losing every enrolled device.
+  You can recover a readable copy of the vault and still miss a later change. The signature on that copy can be valid
+  even if the server is holding back a newer checkpoint.
+</p>
+
+<h2>What goes over the network</h2>
+
+<p>
+  Take one record in a synchronized vault. In zero-knowledge mode the browser seals it before it puts anything in the
+  sync queue. It uses a randomly generated data encryption key, or DEK. One DEK belongs to one generation of a tenant,
+  group, or resource key scope. Records within that scope can use the same key, and the browser can open each encrypted
+  unit on its own.
+</p>
+
+<pre><code>const envelope = await vault.encrypt(context, plaintext);
+const bytes = await vault.decrypt(context, envelope);</code></pre>
+
+<p>
+  Those are browser SDK calls. The first produces the envelope that can go into the sync outbox. The second opens an
+  envelope on a device with the applicable key. The browser checks its expected context, including which object and
+  revision it asked for, as part of authenticating the encrypted unit. A valid envelope for a different object cannot
+  stand in for the one it requested.
+</p>
+
+<p>
+  The persistence server checks the account session and the device's authority for the requested scope. It can store the
+  encrypted unit and send it to an authorized device. It can see the scope, the size and the timing of a write. Account
+  identity is visible to the service too. Under the trusted-client assumption, a reader of the database or object store
+  gets the encrypted contents and the visible metadata, with no usable data key in the server's storage.
+</p>
+
+<figure>
+  <pre><code>Enrolled browser                       Persistence server
+  DEK available after unlock            public device keys
+  record -&gt; encrypted envelope -------&gt; encrypted envelope
+  record &lt;- opened envelope &lt;--------- encrypted envelope
+                                         scope, size, timing visible</code></pre>
+
+  <figcaption>
+    The persistence server can store and return the envelope. The enrolled browser has the key to open it.
+  </figcaption>
+</figure>
+
+<h2>Who can get the key</h2>
+
+<p>
+  Signing in gives the browser an account session. Opening a configured local vault is a separate step. A passkey with
+  WebAuthn's PRF extension can produce the secret the browser needs to unwrap the key. The PRF result stays local. I
+  chose a six-digit local PIN as an alternative for clients without PRF. Once set up, it works offline. The browser runs
+  Argon2id on the PIN to derive the secret it uses for unwrapping.
+</p>
+
+<p>
+  Anyone who copies the encrypted local storage can try PIN guesses offline. Argon2id raises the cost of a guess, and
+  server rate limits have no effect on those attempts. The browser encrypts its private device identity separately from
+  the records it protects with the DEK. That identity can sign requests and receive key deliveries.
+</p>
+
+<p>
+  On a fresh browser profile, even a synced passkey leaves that local device identity and key wrapper behind. An already
+  authorized device can approve the new one. It encrypts the data key to the recipient's public key, and the server
+  verifies the approval and relays the encrypted delivery. The recipient uses its private key to open the delivery.
+</p>
+
+<figure>
+  <pre><code>Authorized device
+    | signs approval and encrypts DEK to recipient
+    v
+Server checks approval and relays encrypted DEK
+    |
+    v
+New device opens delivery with its private key</code></pre>
+
+  <figcaption>Device approval authorizes delivery of a data key to a specific recipient.</figcaption>
+</figure>
+
+<p>
+  The backed Vault Example also offers a recovery file that the user keeps. It carries a separate private recovery
+  identity and a signed reference to a past membership checkpoint. Where that recovery policy is enabled and the
+  identity remains authorized, it can approve a replacement device. The SDK has a separate recovery wrapper that opens a
+  data key alone.
+</p>
+
+<h2>What recovery can establish</h2>
+
+<p>
+  The design assumes a trusted browser while the vault is open. An XSS attack, a privileged extension, or a compromised
+  client can read plaintext or use unlocked keys. The protocol has no forward secrecy. If a past data key is exposed,
+  somebody holding encrypted records from that generation can still open them. A subsequent rotation can protect new
+  records after the compromised identity is excluded.
+</p>
+
+<p>
+  A surviving device can check a recovered state against a checkpoint it already trusts. After total device loss, the
+  recovery file gives the browser a past membership reference. A replacement device with the necessary keys can verify
+  signatures and read the state it receives. If the restored ledger stops at Monday, the browser may be able to verify
+  everything through Monday. If the server withholds a valid Tuesday update, a browser with no newer reference has
+  nothing to compare that result with.
+</p>
+
+<p>
+  Independent crypto review is a release barrier for VIS-68, which covers encryption and nonce accounting, and VIS-71,
+  which covers authenticated sync and recovery after history compaction. The next step is to settle what proof a
+  replacement device needs before the app can call a recovered ledger current. The protocol questions are in the
+  <a href="https://github.com/visomi-dev/visomi-stack/blob/main/docs/reviews/crypto-review-package.md"
+    >crypto review package</a
+  >.
+</p>

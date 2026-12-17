@@ -2,15 +2,15 @@
   "translationKey": "introducing-visomi-stack",
   "en": {
     "slug": "introducing-visomi-stack",
-    "title": "Introducing Visomi Stack, a reusable application foundation",
-    "summary": "Why Visomi Stack brings gateway composition, authentication, persistence policies, and release checks together, and what remains open for Vault.",
+    "title": "Why I stopped rebuilding sign-in for every app",
+    "summary": "The stack behind Nive: one server for the site, API, and app, built-in passkey sign-in, and a vault whose contents the persistence server stores encrypted and cannot read.",
     "status": "published",
     "publishedAt": "2026-12-09T06:00:00Z"
   },
   "es": {
     "slug": "presentacion-de-visomi-stack",
-    "title": "Visomi Stack, una base reutilizable para aplicaciones",
-    "summary": "Cómo Visomi Stack reúne el gateway, la autenticación, las políticas de datos y las pruebas, y qué decisiones siguen abiertas en Vault.",
+    "title": "Por qué dejé de rehacer el inicio de sesión en cada app",
+    "summary": "El stack detrás de Nive: un servidor para el sitio, la API y la app, inicio de sesión con llaves de acceso y una bóveda cuyo contenido el servidor de persistencia guarda cifrado sin poder leerlo.",
     "status": "published",
     "publishedAt": "2026-12-09T06:00:00Z"
   }
