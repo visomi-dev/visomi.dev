@@ -2,15 +2,15 @@
   "translationKey": "introducing-visomi-stack",
   "en": {
     "slug": "introducing-visomi-stack",
-    "title": "Why I stopped rebuilding sign-in for every app",
-    "summary": "The stack behind Nive: one server for the site, API, and app, built-in passkey sign-in, and a vault whose contents the persistence server stores encrypted and cannot read.",
+    "title": "Why I stopped rebuilding the foundation for every project",
+    "summary": "What I reuse from Visomi Stack and where the work specific to Nive begins.",
     "status": "published",
     "publishedAt": "2026-12-09T06:00:00Z"
   },
   "es": {
     "slug": "presentacion-de-visomi-stack",
-    "title": "Por qué dejé de rehacer el inicio de sesión en cada app",
-    "summary": "El stack detrás de Nive: un servidor para el sitio, la API y la app, inicio de sesión con llaves de acceso y una bóveda cuyo contenido el servidor de persistencia guarda cifrado sin poder leerlo.",
+    "title": "Por qué dejé de reescribir la base de cada proyecto",
+    "summary": "Qué infraestructura reutilizo con Visomi Stack y dónde empieza el trabajo propio de Nive.",
     "status": "published",
     "publishedAt": "2026-12-09T06:00:00Z"
   }
