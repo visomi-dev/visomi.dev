@@ -4,14 +4,14 @@
     "slug": "how-the-zero-knowledge-vault-works",
     "title": "How the zero-knowledge vault works",
     "summary": "What the server stores and how your browser gets the key to open a vault.",
-    "status": "draft",
-    "publishedAt": null
+    "status": "published",
+    "publishedAt": "2025-07-06T06:00:00Z"
   },
   "es": {
     "slug": "como-funciona-la-boveda-de-conocimiento-cero",
     "title": "Cómo funciona la bóveda de conocimiento cero",
     "summary": "Qué guarda el servidor y cómo obtiene el navegador la clave para abrir una bóveda.",
-    "status": "draft",
-    "publishedAt": null
+    "status": "published",
+    "publishedAt": "2025-07-06T06:00:00Z"
   }
 }
