@@ -1,66 +1,15 @@
 <p>
   En mis 12 años trabajando en sistemas he perdido la cuenta de cuántas veces he reescrito lo mismo al empezar un
-  proyecto. El inicio de sesión siempre trae trabajo después del formulario. Cuando alguien vuelve a abrir la app, tengo
-  que recuperar su sesión. Cuando sale, tengo que asegurarme de que esa sesión deje de dar acceso.
+  proyecto. Volvía a conectar el sitio y la app con la API. Volvía a decidir cómo conservar una sesión y cómo avisar que
+  un dato había cambiado. También tenía que fijar qué podía guardar el servidor y cómo enterarme de los fallos después
+  de un despliegue.
 </p>
 
 <p>
-  Al programar solo, me importa hasta dónde llega lo que puedo reutilizar. Un formulario cubre lo que la persona hace
-  para entrar. El servidor todavía tiene que comprobar la identidad de la cuenta y reconocerla en la siguiente
-  solicitud. Si reutilizo también ese recorrido, cada producto puede decidir qué mostrarle a la persona una vez que su
-  cuenta tiene acceso.
-</p>
-
-<h2>El acceso que reutilicé</h2>
-
-<p>
-  El 25 de octubre de 2026 añadí a Visomi Stack la autenticación con llave de acceso y las sesiones en PostgreSQL. El 2
-  de noviembre entró la interfaz en inglés y español. Hasta la revisión del 23 de noviembre que usó Nive, hubo 78
-  commits que tocaron las carpetas de autenticación de la API o del cliente, sin contar merges. Ahí entran pruebas y
-  refactorizaciones. Entre esos cambios está el de evitar que una escritura atrasada reactivara una sesión revocada.
-  Puede pasar si una solicitud todavía está en curso cuando la persona cierra sesión. La decisión de revocarla tiene que
-  mantenerse aunque esa solicitud termine después.
-</p>
-
-<h2>La nueva base de Nive</h2>
-
-<p>
-  Empecé Nive el 6 de julio de 2025. El 23 de noviembre de 2026 inicié una nueva base de código para Nive a partir de la
-  integración número 48 de Visomi Stack. El primer commit de esa versión ya traía la pantalla con llave de acceso, la
-  verificación en la API y el almacenamiento de sesiones en PostgreSQL. También incluía la comprobación del origen y del
-  token de sesión en las solicitudes de escritura a <code>/api/auth</code>. Este fragmento del
-  <a
-    href="https://github.com/visomi-dev/visomi-stack/blob/caa7e5597906f389fa515002ce1f5a1e17815349/apps/web/app/src/app/auth/passkeys/passkeys.ts#L98"
-    >cliente del stack</a
-  >
-  es el mismo que traía Nive ese día.
-</p>
-
-<pre><code>const options = await this.http.request&lt;&#123; challengeId: string; options: PublicKeyCredentialRequestOptionsJSON &#125;&gt;(
-  'POST',
-  '/passkeys/authentication/options',
-  &#123;&#125;,
-  signal,
-);
-
-signal.throwIfAborted();
-
-const response = await startAuthentication(&#123; optionsJSON: options.options, useBrowserAutofill: conditional &#125;);
-
-signal.throwIfAborted();
-
-const result = await this.http.request&lt;SessionView&gt;(
-  'POST',
-  '/passkeys/authentication/verify',
-  &#123; challengeId: options.challengeId, response &#125;,
-  signal,
-);</code></pre>
-
-<p>
-  El cliente pide las opciones a la API y el navegador llama al autenticador de la llave de acceso. El cliente envía la
-  respuesta junto con el identificador del desafío. Al verificarla, el servidor devuelve el estado de la sesión de la
-  cuenta. Cuando la persona vuelve a pedir una página de la app, el gateway puede pasarle esa sesión a Angular antes de
-  que renderice.
+  Empecé Visomi Stack para llevarme ese trabajo de un proyecto al siguiente. Pude ponerlo a prueba con Nive, que empecé
+  el 6 de julio de 2025. El 23 de noviembre de 2026 inicié su nueva base de código a partir del
+  <a href="https://github.com/visomi-dev/visomi-stack/pull/48">merge #48 de Visomi Stack</a>. Esa revisión ya reunía el
+  sitio, la aplicación y la API detrás del mismo gateway.
 </p>
 
 <figure>
@@ -68,70 +17,117 @@ const result = await this.http.request&lt;SessionView&gt;(
     |
     v
 Gateway (un origen)
-    |-- /             -&gt; sitio publico (Astro)
-    |-- /app          -&gt; aplicacion (Angular SSR)
-    `-- /api          -&gt; API (Express)
-          /api/auth   -&gt; inicio de sesion y sesiones</code></pre>
+    |-- /en/, /es/  -&gt; sitio Astro
+    |-- /app/       -&gt; Angular (SSR)
+    |-- /api/       -&gt; API Express
+    `-- /socket.io  -&gt; Socket.IO</code></pre>
 
-  <figcaption>
-    El sitio, la aplicación y la API comparten un origen. El gateway entrega a Angular la sesión de la solicitud.
-  </figcaption>
+  <figcaption>El gateway monta Socket.IO en el mismo servidor HTTP cuando se configura la autenticación.</figcaption>
 </figure>
 
 <p>
-  La nueva versión también heredó la prueba del gateway que cierra una sesión y luego vuelve a iniciar sesión con la
-  llave de acceso. Este es el final de esa
-  <a
-    href="https://github.com/visomi-dev/visomi-stack/blob/caa7e5597906f389fa515002ce1f5a1e17815349/apps/web/gateway/e2e/authentication.e2e.spec.ts#L70"
-    >prueba en el stack</a
-  >. Comprueba que la cuenta autenticada coincide con la que registró la llave.
+  El sitio de Astro tiene sus propias páginas en inglés y español. Angular compila sus traducciones XLIFF y mantiene el
+  idioma en la ruta, por ejemplo, <code>/app/es/</code>. Si alguien abre esa dirección directamente, el gateway conserva
+  la ruta completa al pasarla a Angular. El servidor entrega la página en español antes de que se ejecute JavaScript en
+  el navegador. Cuando incorporé la portada de Nive, pude trabajar en el contenido y en la vista previa del presupuesto
+  dentro del sitio de Astro.
 </p>
 
-<pre><code>const loggedIn = await login.json();
-
-expect(login.status()).toBe(200);
-expect(loggedIn).toMatchObject(&#123; authenticated: true, user: &#123; id: identity.user.id &#125; &#125;);</code></pre>
+<h2>Entrar y decidir quién tiene permiso</h2>
 
 <p>
-  Antes de llegar a esas líneas, la prueba verifica el correo de la cuenta y comprueba que la cookie de sesión cambia.
-  También comprueba que la cookie anterior al cierre de sesión pierde acceso. El código de la prueba venía con la nueva
-  base. Al comprobar el registro en Nive, ya tenía un caso aparte que cubría el regreso con una llave de acceso y
-  verificaba que la API devolviera la cuenta correcta.
-</p>
-
-<h2>Qué muestra Nive después de verificar la cuenta</h2>
-
-<p>
-  Ese mismo 23 de noviembre, el cambio de Nive sobre el acceso fue decidir adónde enviar a una persona después de
-  verificar un registro nuevo. La pantalla de bienvenida le ofrecía ver un panel con datos de ejemplo y le presentaba el
-  presupuesto como un paso futuro. Las cuentas que regresaban mantenían su recorrido habitual. Una prueba en la app
-  hacía el registro por correo en ambos idiomas y esperaba la pantalla de bienvenida después de escribir el código.
-  Antes de la verificación, esa pantalla quedaba fuera del recorrido.
+  Con una llave de acceso, el navegador resuelve un desafío y la API verifica la respuesta. PostgreSQL conserva la
+  sesión y el gateway puede pasarla a Angular antes de renderizar la página. Me importa el caso en que alguien cierra
+  sesión mientras otra solicitud sigue en curso. El almacén de sesiones conserva la revocación aunque llegue tarde una
+  escritura de esa solicitud.
 </p>
 
 <p>
-  Si la persona había llegado al formulario desde una página protegida, la app podía llevarla de vuelta a esa página
-  después de iniciar sesión. La nueva bienvenida respetaba ese destino. Se mostraba cuando la sesión correspondía a la
-  cuenta que acababa de verificar su registro y no había una página a la cual regresar. La decisión se tomaba en la app,
-  a partir de la sesión que ya había devuelto la API.
+  La autorización tiene su propia comprobación. El middleware de la API puede evaluar los permisos de una ruta con una
+  política que recibe la identidad y la solicitud. En <code>/api/admin/observability</code>, por ejemplo, se exige una
+  sesión verificada y se comprueba que la cuenta tenga el rol de administrador. Una cuenta verificada sin ese rol recibe
+  un 403. Cada producto sigue definiendo quién puede hacer qué con sus propios datos.
+</p>
+
+<h2>Avisar de cambios y decidir qué va en segundo plano</h2>
+
+<p>
+  La conexión en tiempo real cubre casos concretos, como la revocación de sesiones y las aprobaciones de dispositivos.
+  En la bóveda sincronizada, el servidor vuelve a comprobar el acceso antes de enviar <code>vault:changed</code>. El
+  aviso lleva un cursor, sin el contenido de los registros. La app lo usa para decidir cuándo volver a consultar el
+  estado de la bóveda por HTTP.
+</p>
+
+<figure>
+  <pre><code>Cambio en la boveda
+    |
+    v
+El servidor comprueba el acceso
+    |
+    v
+vault:changed (cursor)
+    |
+    v
+La app consulta la API por HTTP</code></pre>
+
+  <figcaption>Así se entera del cambio una app que tiene abierta la bóveda sincronizada.</figcaption>
+</figure>
+
+<p>
+  Cuando el emisor y el servicio de tiempo real viven en procesos distintos, el stack puede enviar los avisos por Redis
+  Pub/Sub. Para ejecutar tareas en segundo plano todavía tendría que añadir una cola y un worker. Ya puedo trasladar el
+  contexto de una traza a una tarea con <code>captureJobContext()</code>. El Worker de Cloudflare que sí trae el
+  repositorio actúa en la entrada HTTP. Devuelve un 400 si la ruta trae una codificación porcentual inválida.
+</p>
+
+<h2>Elegir dónde viven los datos y quién puede leerlos</h2>
+
+<p>
+  Antes de añadir un modelo, quiero decidir qué parte del producto necesita leer sus registros en el servidor. La
+  política de persistencia se declara por dominio e incluye quién puede leerlo y qué metadatos quedan visibles. El
+  ejemplo en <code>/api/example/cloud</code> permite que el servidor busque registros por título para una cuenta
+  autorizada. Esa búsqueda depende de que el servidor pueda leer el título.
 </p>
 
 <p>
-  La prueba comprobaba que, al llegar a la bienvenida, el foco del teclado pasara al título. Después recorría los
-  enlaces con Tab y abría el panel de ejemplo con Enter. Si luego intentaba abrir <code>/welcome</code> directamente con
-  la sesión todavía activa, la app enviaba a la persona a Inicio.
+  En el ejemplo de bóveda sincronizada, el navegador guarda su réplica en IndexedDB y el servidor almacena el contenido
+  cifrado. Para abrir un registro, la persona necesita desbloquear la bóveda en el navegador aunque ya haya iniciado
+  sesión. Si configuro búsquedas del servidor para un dominio sincronizado con claves del cliente, el stack rechaza esa
+  configuración al preparar los adaptadores.
+</p>
+
+<h2>Ver qué pasa y comprobar lo que voy a desplegar</h2>
+
+<p>
+  La telemetría del servidor registra operaciones con nombres fijos. Con Jaeger configurado, el panel de administración
+  puede mostrar la latencia p95 de esas operaciones sin guardar las URLs de las solicitudes. Las visitas llevan otra
+  cuenta en PostgreSQL. Se cuentan a partir del momento en que la persona acepta compartirlas. La siguiente visita
+  aceptada elimina las filas de ese sitio que quedaron fuera de los últimos 90 días UTC.
 </p>
 
 <p>
-  En esa primera visita había una decisión propia de Nive. Una persona sin movimientos podía explorar un panel de
-  ejemplo antes de tener un presupuesto suyo. La pantalla de bienvenida le daba ese recorrido solo después de verificar
-  su cuenta. Para la siguiente visita, el destino volvía a ser Inicio. La
-  <a href="/es/stack/">página de Visomi Stack</a> describe la base que usé para la nueva versión.
+  Antes de preparar un despliegue, puedo probar el gateway compilado con Playwright. Una prueba cierra la sesión,
+  reutiliza la cookie anterior y espera un 401. Otras comprueban las rutas públicas y las de la aplicación a través del
+  mismo servidor.
+</p>
+
+<pre><code>pnpm nx e2e web-gateway</code></pre>
+
+<p>
+  En Nive añadí una prueba para lo que ocurre después de verificar el correo. En ambos idiomas, la prueba espera que el
+  foco llegue al título de bienvenida y usa el teclado para abrir un panel con datos de ejemplo. Ese era el recorrido
+  que quería comprobar antes de que alguien tuviera sus propios movimientos.
 </p>
 
 <p>
-  La sesión identifica la cuenta. Abrir sus registros privados requiere una clave en el navegador. En el
-  <a href="/es/blog/como-funciona-la-boveda-de-conocimiento-cero/">próximo artículo</a> voy a seguir esa clave desde el
-  primer desbloqueo hasta la aprobación de otro dispositivo. La implementación está en el
-  <a href="https://github.com/visomi-dev/visomi-stack">repositorio de Visomi Stack</a>.
+  La imagen del gateway reúne los artefactos compilados que monta el servidor. En Compose, un servicio aparte aplica las
+  migraciones de PostgreSQL. La aplicación arranca una vez que ese servicio termina con éxito.
+</p>
+
+<p>
+  La <a href="/es/stack/">página de Visomi Stack</a> presenta la base y el
+  <a href="https://github.com/visomi-dev/visomi-stack">repositorio</a> contiene los ejemplos y las pruebas. En el
+  próximo artículo sigo la clave de la bóveda desde el primer desbloqueo hasta la aprobación de otro dispositivo, al
+  explicar
+  <a href="/es/blog/como-funciona-la-boveda-de-conocimiento-cero/">cómo funciona la bóveda de conocimiento cero</a>.
 </p>
