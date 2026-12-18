@@ -1,41 +1,32 @@
 <p>
-  On November 16, 2026, I restored sign-in to my private dashboard on visomi.dev. Submitting the password only started
-  the request. The form had to pick up the email or authenticator-code challenge from the API, finish it, and refresh
-  the session before opening the dashboard.
-</p>
-
-<h2>A sign-in flow for every product</h2>
-
-<p>
-  I've worked on separate sign-in screens before. Data Go, a call center product I worked on in 2024, had its own login
-  screen for a product built around agents and supervisors. AWS Cognito was part of its stack. For my portfolio, the
-  account requirement was different: the private dashboard belonged to a configured owner with a verified email. The
-  November migration already used Visomi Stack for account authentication, and I still wrote the screen that handled the
-  portfolio's sign-in.
+  In 12 years of working in systems, I've lost count of how many times I've rewritten the same things when starting a
+  project. Sign-in is one of them. The work keeps going after someone gets through the form. The app needs to recognize
+  their session when they come back and stop accepting it when they sign out.
 </p>
 
 <p>
-  In that screen, the first request went to <code>/api/auth/session</code> for a CSRF token. The password request used
-  that token and returned a challenge ID. The form held onto the ID while the owner entered the code, then sent it back
-  with the answer. Once the API accepted it, the app refreshed the session and opened the admin dashboard. The
-  portfolio's product rule was about who could open the dashboard. The rest of the work was getting the browser and the
-  API to agree that the owner had signed in.
+  When I work alone, I want to carry that whole exchange into the next app. A form covers what someone does to sign in.
+  The server still has to verify the account and recognize it on the next request. I can reuse the code that handles
+  that exchange and decide where a particular product takes someone once they're in.
 </p>
 
+<h2>The sign-in code I carried forward</h2>
+
 <p>
-  The Stack work shows how much code lives on that side of the line. On October 25, I added passkey authentication with
-  PostgreSQL-backed sessions. On November 2, I added the localized sign-in UI. By the November 23 revision Nive started
-  from, 78 non-merge commits had touched the auth directories for the API or the browser app. That count includes tests
-  and refactoring. One change kept a late session write from undoing a revocation, which matters when somebody signs out
-  while another request is still finishing.
+  On October 25, 2026, I added passkey authentication and PostgreSQL-backed sessions to Visomi Stack. The sign-in
+  interface in English and Spanish followed on November 2. By the November 23 revision used in Nive, 78 non-merge
+  commits had touched the auth directories for the API or browser app, including tests and refactoring. That work
+  covered what happens when someone signs out while another request is still finishing. PostgreSQL rejects a late update
+  that would bring the revoked session back.
 </p>
 
-<h2>What Nive started with on November 23</h2>
+<h2>What the new Nive codebase inherited</h2>
 
 <p>
-  I initialized Nive from merge #48 of Visomi Stack. Passkey sign-in was already wired from the browser to the API in
-  Nive's first commit. So were the PostgreSQL session store and the CSRF check on writes to <code>/api/auth</code>,
-  which checks the request origin and a token tied to the session. The following excerpt from the
+  I started Nive on July 6, 2025. On November 23, 2026, I based its new codebase on merge #48 of Visomi Stack. Passkey
+  sign-in was already wired from the browser to the API in the first commit of that version. So were the PostgreSQL
+  session store and the CSRF check on writes to <code>/api/auth</code>, which checks the request origin and a token tied
+  to the session. The following excerpt from the
   <a
     href="https://github.com/visomi-dev/visomi-stack/blob/caa7e5597906f389fa515002ce1f5a1e17815349/apps/web/app/src/app/auth/passkeys/passkeys.ts#L98"
     >Stack passkey client</a
@@ -89,7 +80,7 @@ Gateway (one origin)
     href="https://github.com/visomi-dev/visomi-stack/blob/caa7e5597906f389fa515002ce1f5a1e17815349/apps/web/gateway/e2e/authentication.e2e.spec.ts#L70"
     >Stack test</a
   >
-  that was already in Nive's first commit.
+  that was already in the first commit of the new codebase.
 </p>
 
 <pre><code>const loggedIn = await login.json();
@@ -98,11 +89,11 @@ expect(login.status()).toBe(200);
 expect(loggedIn).toMatchObject(&#123; authenticated: true, user: &#123; id: identity.user.id &#125; &#125;);</code></pre>
 
 <p>
-  Before that assertion, the test checks that the session cookie changes when the account is verified. It also checks
-  that the signed-in cookie stops granting access after logout. The session store protects that result even if a request
-  finishes late. PostgreSQL rejects an update that would bring a revoked session back. Nive inherited those behaviors
-  and the test alongside the sign-in screen.
+  The same test checks that verification changes the session cookie and that the signed-in cookie stops granting access
+  after logout. Along with the screen, the new codebase got a test for what happens when someone leaves and comes back.
 </p>
+
+<h2>The first screen after verification</h2>
 
 <p>
   Later that same day, I used Nive's inherited sign-in and registration flow to decide what a new account should see.
@@ -113,21 +104,27 @@ expect(loggedIn).toMatchObject(&#123; authenticated: true, user: &#123; id: iden
 </p>
 
 <p>
-  At the end of that Nive test, the browser visits the example dashboard and then navigates directly to
-  <code>/welcome</code> again. The account still has a session, and the app takes it to Home. The welcome route is tied
-  to the navigation that follows verified registration, so a returning customer can keep using the ordinary route into
-  the app.
+  Sometimes the app already knows where to send someone. If they signed in to open a particular protected page, the app
+  can take them back there. The welcome screen fits the case where a new account has just been verified and there's no
+  page to return to. Nive checks that the registration belongs to the account in the session before it sends the browser
+  to <code>/welcome</code>.
 </p>
 
 <p>
-  Working on my own, I can carry the account flow into a new app and spend the first product change on what happens
-  after someone gets in. On November 23, that meant a newly verified account could explore an example dashboard. Nive
-  could change that first visit while keeping the same sign-in and session code. The
-  <a href="/stack/">Visomi Stack page</a> describes the foundation I used.
+  The browser test checks that the heading gets focus as soon as the welcome screen opens. It then uses the keyboard to
+  open the example dashboard and verifies that the dashboard is in view. At the end it navigates directly to
+  <code>/welcome</code> again. The account still has a session, and this time the app takes it to Home.
 </p>
 
 <p>
-  Next I'll follow the other key a browser needs in Nive. A session identifies the account, while the vault key opens
-  the private records. I’ll look at where that key lives and how it reaches an approved device. The implementation is in
-  the <a href="https://github.com/visomi-dev/visomi-stack">Visomi Stack repository</a>.
+  That left me with a decision about Nive: where should someone go before they have any transactions of their own? The
+  example dashboard gave that first visit somewhere to go. From then on, the account could return through the usual
+  route. The <a href="/stack/">Visomi Stack page</a> describes the foundation I used for the new version.
+</p>
+
+<p>
+  A session identifies the account, while the vault key opens the private records. In the
+  <a href="/blog/how-the-zero-knowledge-vault-works/">next article</a> I'll show where that key stays during local
+  unlock and how it reaches an approved device. The implementation is in the
+  <a href="https://github.com/visomi-dev/visomi-stack">Visomi Stack repository</a>.
 </p>
