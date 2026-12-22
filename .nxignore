@@ -6,6 +6,3 @@ tmp/
 .nx
 .vscode
 node_modules
-
-# Archived Angular predecessor is retained as reference, not a migrated runtime.
-apps/ng-website/

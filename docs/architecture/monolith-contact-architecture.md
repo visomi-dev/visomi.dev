@@ -37,7 +37,7 @@ Initial monolith composition:
 
 Planned next composition layers:
 
-- `apps/ng-website`: Angular SSR or SPA application mounted behind the same Node gateway
+- Angular SSR behind the same Node gateway, now implemented in `apps/web/app`
 - BullMQ worker bootstrap inside the same runtime for small deployments, or extracted later into a dedicated container
 
 ## Contact Form Flow
