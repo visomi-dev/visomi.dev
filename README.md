@@ -20,7 +20,6 @@ Contact submissions use PostgreSQL; social images use the existing BullMQ/Redis 
 | `web-edge`     | Optional, undeployed Cloudflare path guard; local build/tests only                                | Prepared route configuration                                                                                                                                                                            |
 | `worker`       | Social-image validation, Chromium rendering and artifact promotion                                | Protected `/api/internal/social-images`                                                                                                                                                                 |
 
-`apps/ng-website` is retained as an archived reference and excluded from active Nx projects.
 The old composition server and unsafe shared-environment Jest E2E harnesses have been replaced.
 
 ## Development and verification
