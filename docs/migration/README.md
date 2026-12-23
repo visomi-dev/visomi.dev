@@ -47,6 +47,7 @@ The integrated production build passed using only synthetic database configurati
 The capture hides canvas pixels because procedural WebGL output varies between frames;
 WebGL behavior is verified separately. VIS-34 additionally restores only the home-link's original
 artwork/text in the comparison DOM, as described below. Other content, layout, fonts and metadata are compared.
+VIS-312 verifies and isolates Nive, Visomi Stack, and Pixora in the comparison DOM and restores home card numbering.
 A per-channel tolerance of 20 and maximum changed-pixel ratio of 0.2% permits rasterization noise;
 page dimensions and normalized body text/SEO must match exactly.
 Captures disable LCD text antialiasing so host Fontconfig cannot add colored subpixels.

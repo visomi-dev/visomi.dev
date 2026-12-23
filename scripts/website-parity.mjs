@@ -114,9 +114,11 @@ try {
           }, theme);
 
           if (mode === 'compare') {
+            const comparisonPage = { locale, pageName };
+
             // VIS-34 intentionally replaces only the home-link artwork. Restore that link's
             // original contents for this migration comparison; branding has its own browser checks.
-            await page.evaluate((locale) => {
+            await page.evaluate(({ locale, pageName }) => {
               const brand = document.querySelector('[data-brand-home]');
 
               if (!brand) {
@@ -164,7 +166,52 @@ try {
 
               desktopMenu?.classList.remove('tracking-wide', 'xl:tracking-wider');
               desktopMenu?.classList.add('tracking-widest');
-            }, locale);
+
+              // VIS-312 verifies the three approved additions before isolating them for parity.
+              if (pageName === 'home') {
+                const cards = [...document.querySelectorAll('#works > .grid > a')];
+                const approvedTitles = ['Nive', 'Visomi Stack', 'Pixora'];
+                const addedCards = cards.slice(0, approvedTitles.length);
+
+                if (
+                  cards.length !== 6 ||
+                  !approvedTitles.every((title, index) =>
+                    addedCards[index].querySelector('h3')?.textContent.trim().startsWith(title),
+                  )
+                ) {
+                  throw new Error('portfolio_home_projects_invalid');
+                }
+
+                addedCards.forEach((card) => card.remove());
+                cards.slice(approvedTitles.length).forEach((card, index) => {
+                  const label = card.querySelector(':scope > div > .select-none');
+
+                  if (!label) {
+                    throw new Error('portfolio_home_project_index_missing');
+                  }
+
+                  label.textContent = String(index + 1).padStart(2, '0');
+                });
+              } else if (pageName === 'projects') {
+                const cards = [...document.querySelectorAll('#projects-grid > article.project-card')];
+                const approvedSlugs = ['nive', 'visomi-stack', 'pixora'];
+                const addedCards = cards.slice(0, approvedSlugs.length);
+
+                if (
+                  cards.length !== 9 ||
+                  !approvedSlugs.every(
+                    (slug, index) =>
+                      addedCards[index]
+                        .querySelector('[data-project-preview]')
+                        ?.getAttribute('data-project-preview') === slug,
+                  )
+                ) {
+                  throw new Error('portfolio_projects_invalid');
+                }
+
+                addedCards.forEach((card) => card.remove());
+              }
+            }, comparisonPage);
           }
 
           let contrastChanges;

@@ -11,6 +11,69 @@ const createScreenshots = (assets: ImageMetadata[], alts: string[]): ProjectScre
 export const projects: Record<Locale, Project[]> = {
   en: [
     {
+      slug: 'nive',
+      title: 'Nive: A Plan for Every Payday',
+      role: 'Software Architect & Full Stack Engineer',
+      year: '2026',
+      category: 'FINTECH',
+      icon: 'pi-chart-pie',
+      summary:
+        'Stop worrying about making it to payday. Nive splits your money between spending, debt, and savings, shows how much you have left, and helps you decide which card to pay first.',
+      technologies: ['Angular', 'Astro', 'Express', 'PostgreSQL', 'Socket.IO', 'MCP'],
+      highlights: [
+        { label: 'Focus', value: 'Budget by paycheck, week, or month' },
+        { label: 'Privacy', value: 'Encrypted data only you can open' },
+      ],
+      screenshots: createScreenshots(projectScreenshotAssets.nive, [
+        'Nive home page with an example paycheck split',
+        'Nive budget, debt, and savings plans',
+        'Nive shared household expenses',
+        'Nive getting started guide',
+      ]),
+    },
+    {
+      slug: 'visomi-stack',
+      title: 'Visomi Stack: A Foundation for Web Products',
+      role: 'Software Architect & Full Stack Engineer',
+      year: '2026',
+      category: 'PLATFORM',
+      icon: 'pi-box',
+      summary:
+        'A reusable base for starting web products with the common parts in place: public site, app, API, accounts, background jobs, and observability in one TypeScript workspace.',
+      technologies: ['Angular', 'Astro', 'Express', 'PostgreSQL', 'Nx', 'BullMQ'],
+      highlights: [
+        { label: 'Scope', value: 'Website, app, API, and jobs in one repo' },
+        { label: 'In use', value: 'Nive is built on it' },
+      ],
+      screenshots: createScreenshots(projectScreenshotAssets['visomi-stack'], [
+        'Visomi Stack home page',
+        'Visomi Stack architecture overview',
+        'Visomi Stack component catalog',
+        'Visomi Stack sign-in options',
+      ]),
+    },
+    {
+      slug: 'pixora',
+      title: 'Pixora: A Framework for Web Games',
+      role: 'Software Architect & Full Stack Engineer',
+      year: '2026',
+      category: 'PLATFORM',
+      icon: 'pi-play-circle',
+      summary:
+        'An open source TypeScript framework for building web games with PixiJS. Change a signal and the objects that use it update on screen, with scenes, input, interface, and assets already covered.',
+      technologies: ['TypeScript', 'PixiJS', 'Signals', 'Astro', 'Nx'],
+      highlights: [
+        { label: 'Status', value: 'Version 1.0 in alpha' },
+        { label: 'Example', value: 'Lantern Harbor, playable in the browser' },
+      ],
+      screenshots: createScreenshots(projectScreenshotAssets.pixora, [
+        'Pixora home page',
+        'Pixora signals demo with live controls',
+        'Lantern Harbor, a game built with Pixora',
+        'Pixora first game guide',
+      ]),
+    },
+    {
       slug: 'guira',
       title: 'LATAM Cross-Border Payments Platform',
       role: 'Software Architect & Full Stack Engineer',
@@ -132,6 +195,69 @@ export const projects: Record<Locale, Project[]> = {
     },
   ],
   es: [
+    {
+      slug: 'nive',
+      title: 'Nive: un plan para cada quincena',
+      role: 'Arquitecto de software e ingeniero full-stack',
+      year: '2026',
+      category: 'FINTECH',
+      icon: 'pi-chart-pie',
+      summary:
+        'Para dejar de preocuparte por llegar a la quincena. Nive reparte tu dinero entre gastos, deudas y ahorro, te muestra cuánto te queda y te ayuda a decidir qué tarjeta pagar primero.',
+      technologies: ['Angular', 'Astro', 'Express', 'PostgreSQL', 'Socket.IO', 'MCP'],
+      highlights: [
+        { label: 'Enfoque', value: 'Presupuesto por quincena, semana o mes' },
+        { label: 'Privacidad', value: 'Datos cifrados que solo tú puedes abrir' },
+      ],
+      screenshots: createScreenshots(projectScreenshotAssets.nive, [
+        'Portada de Nive con una quincena de ejemplo',
+        'Presupuesto, deudas y ahorro en Nive',
+        'Gastos compartidos del hogar en Nive',
+        'Guía para empezar a usar Nive',
+      ]),
+    },
+    {
+      slug: 'visomi-stack',
+      title: 'Visomi Stack: base para productos web',
+      role: 'Arquitecto de software e ingeniero full-stack',
+      year: '2026',
+      category: 'PLATFORM',
+      icon: 'pi-box',
+      summary:
+        'Una base reutilizable para empezar productos web con lo común ya resuelto: sitio público, aplicación, API, cuentas, tareas en segundo plano y observabilidad en un solo espacio de trabajo con TypeScript.',
+      technologies: ['Angular', 'Astro', 'Express', 'PostgreSQL', 'Nx', 'BullMQ'],
+      highlights: [
+        { label: 'Alcance', value: 'Sitio, app, API y tareas en un solo repo' },
+        { label: 'En uso', value: 'Nive está construido sobre esta base' },
+      ],
+      screenshots: createScreenshots(projectScreenshotAssets['visomi-stack'], [
+        'Portada de Visomi Stack',
+        'Arquitectura de Visomi Stack',
+        'Catálogo de componentes de Visomi Stack',
+        'Opciones de acceso de Visomi Stack',
+      ]),
+    },
+    {
+      slug: 'pixora',
+      title: 'Pixora: framework para juegos web',
+      role: 'Arquitecto de software e ingeniero full-stack',
+      year: '2026',
+      category: 'PLATFORM',
+      icon: 'pi-play-circle',
+      summary:
+        'Un framework de código abierto en TypeScript para crear juegos web con PixiJS. Cambias una señal y los objetos que la usan se actualizan en pantalla, con escenas, controles, interfaz y recursos ya resueltos.',
+      technologies: ['TypeScript', 'PixiJS', 'Signals', 'Astro', 'Nx'],
+      highlights: [
+        { label: 'Estado', value: 'Versión 1.0 en alfa' },
+        { label: 'Ejemplo', value: 'Lantern Harbor, jugable en el navegador' },
+      ],
+      screenshots: createScreenshots(projectScreenshotAssets.pixora, [
+        'Portada de Pixora',
+        'Demostración de señales de Pixora con controles',
+        'Lantern Harbor, un juego hecho con Pixora',
+        'Guía del primer juego con Pixora',
+      ]),
+    },
     {
       slug: 'guira',
       title: 'Plataforma Fintech de Pagos Internacionales para LATAM',
