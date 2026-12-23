@@ -24,6 +24,8 @@ const ui =
         privateLabel: 'Vista privada',
         thumbnailLabel: 'Explorar pantallas',
         viewLabel: 'Vista',
+        visitWebsite: 'Visitar',
+        opensInNewTab: '(se abre en una pestaña nueva)',
       }
     : {
         caseStudiesLabel: 'Case studies',
@@ -34,6 +36,8 @@ const ui =
         privateLabel: 'Private view',
         thumbnailLabel: 'Explore screens',
         viewLabel: 'View',
+        visitWebsite: 'Visit',
+        opensInNewTab: '(opens in a new tab)',
       };
 
 const createScreenDetails = (project: (typeof projectsList)[number]) =>
@@ -177,6 +181,26 @@ const createScreenDetails = (project: (typeof projectsList)[number]) =>
                   >
                     {project.summary}
                   </p>
+
+                  {project.website && (
+                    <a
+                      class:list={[
+                        foundation.link,
+                        'bg-primary-light dark:bg-primary-dark inline-flex min-h-11 items-center gap-2 rounded px-4 py-2 text-sm font-medium text-white dark:text-black',
+                      ]}
+                      href={project.website.url}
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      <span>
+                        {ui.visitWebsite} {project.website.label}
+                      </span>
+
+                      <span class="pi pi-arrow-up-right" aria-hidden="true" />
+
+                      <span class="sr-only">{ui.opensInNewTab}</span>
+                    </a>
+                  )}
                 </div>
               </div>
 

@@ -81,6 +81,22 @@ describe('site content', () => {
     expect(spanishSlugs).toEqual(englishSlugs);
   });
 
+  it.each(['en', 'es'] as const)('only lists websites for Nive, Visomi Stack, and Pixora in %s', (locale) => {
+    const { projectsList } = getSiteContent(locale);
+
+    expect(Object.fromEntries(projectsList.map(({ slug, website }) => [slug, website]))).toStrictEqual({
+      nive: { url: `https://www.gonive.com/${locale}/`, label: 'gonive.com' },
+      'visomi-stack': { url: `https://stack.visomi.dev/${locale}/`, label: 'stack.visomi.dev' },
+      pixora: { url: `https://pixora.visomi.dev/${locale}/`, label: 'pixora.visomi.dev' },
+      guira: undefined,
+      linne: undefined,
+      mesada: undefined,
+      'data-go': undefined,
+      'circular-e': undefined,
+      'people-search': undefined,
+    });
+  });
+
   it.each(['en', 'es'] as const)('provides alt text for every public project screenshot in %s', (locale) => {
     const publicProjects = getSiteContent(locale).projectsList.filter((project) => !project.privatePreview);
 
