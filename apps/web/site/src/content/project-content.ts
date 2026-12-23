@@ -13,6 +13,7 @@ export const projects: Record<Locale, Project[]> = {
     {
       slug: 'nive',
       title: 'Nive: A Plan for Every Payday',
+      website: { url: 'https://www.gonive.com/en/', label: 'gonive.com' },
       role: 'Software Architect & Full Stack Engineer',
       year: '2026',
       category: 'FINTECH',
@@ -34,6 +35,7 @@ export const projects: Record<Locale, Project[]> = {
     {
       slug: 'visomi-stack',
       title: 'Visomi Stack: A Foundation for Web Products',
+      website: { url: 'https://stack.visomi.dev/en/', label: 'stack.visomi.dev' },
       role: 'Software Architect & Full Stack Engineer',
       year: '2026',
       category: 'PLATFORM',
@@ -55,6 +57,7 @@ export const projects: Record<Locale, Project[]> = {
     {
       slug: 'pixora',
       title: 'Pixora: A Framework for Web Games',
+      website: { url: 'https://pixora.visomi.dev/en/', label: 'pixora.visomi.dev' },
       role: 'Software Architect & Full Stack Engineer',
       year: '2026',
       category: 'PLATFORM',
@@ -198,6 +201,7 @@ export const projects: Record<Locale, Project[]> = {
     {
       slug: 'nive',
       title: 'Nive: un plan para cada quincena',
+      website: { url: 'https://www.gonive.com/es/', label: 'gonive.com' },
       role: 'Arquitecto de software e ingeniero full-stack',
       year: '2026',
       category: 'FINTECH',
@@ -219,6 +223,7 @@ export const projects: Record<Locale, Project[]> = {
     {
       slug: 'visomi-stack',
       title: 'Visomi Stack: base para productos web',
+      website: { url: 'https://stack.visomi.dev/es/', label: 'stack.visomi.dev' },
       role: 'Arquitecto de software e ingeniero full-stack',
       year: '2026',
       category: 'PLATFORM',
@@ -240,6 +245,7 @@ export const projects: Record<Locale, Project[]> = {
     {
       slug: 'pixora',
       title: 'Pixora: framework para juegos web',
+      website: { url: 'https://pixora.visomi.dev/es/', label: 'pixora.visomi.dev' },
       role: 'Arquitecto de software e ingeniero full-stack',
       year: '2026',
       category: 'PLATFORM',

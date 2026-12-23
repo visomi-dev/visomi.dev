@@ -60,6 +60,7 @@ export type Project = {
   category: 'FINTECH' | 'PLATFORM' | 'INTERNAL';
   icon: string;
   summary: string;
+  website?: { url: string; label: string };
   technologies: string[];
   highlights: Array<{
     label: string;

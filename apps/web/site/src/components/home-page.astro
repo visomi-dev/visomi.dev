@@ -11,6 +11,7 @@ type Props = {
 
 const { locale } = Astro.props;
 const { featuredProjects, home } = getSiteContent(locale);
+const opensInNewTab = locale === 'es' ? '(se abre en una pestaña nueva)' : '(opens in a new tab)';
 
 const toneStyles = {
   emerald:
@@ -154,7 +155,9 @@ const toneStyles = {
   <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
     {featuredProjects.map((project, index) => (
       <a
-        href={getPagePath(locale, 'projects')}
+        href={project.website?.url ?? getPagePath(locale, 'projects')}
+        target={project.website ? '_blank' : undefined}
+        rel={project.website ? 'noopener' : undefined}
         class:list={[
           ui.link,
           'group border-border-light dark:border-border-dark relative overflow-hidden rounded-2xl border bg-white shadow-sm transition-colors duration-300 hover:border-neutral-400/40 hover:shadow-md dark:bg-neutral-900 dark:hover:border-neutral-600',
@@ -192,6 +195,8 @@ const toneStyles = {
         <div class="p-6">
           <div class="mb-4 flex items-start justify-between gap-4">
             <h3 class:list={[ui.heading, 'text-xl font-semibold text-neutral-900 dark:text-white']}>{project.title}</h3>
+
+            {project.website && <span class="sr-only">{opensInNewTab}</span>}
 
             <span class="pi pi-arrow-up-right text-muted-light dark:text-muted-dark transition-colors group-hover:text-neutral-900 dark:group-hover:text-white" />
           </div>
