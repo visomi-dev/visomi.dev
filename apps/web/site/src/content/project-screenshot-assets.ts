@@ -18,8 +18,23 @@ import mesadaHistory from '../assets/projects/mesada/history.png';
 import mesadaSend from '../assets/projects/mesada/send.png';
 import mesadaTransactionSummary from '../assets/projects/mesada/transaction_summary.png';
 import mesadaWebsite from '../assets/projects/mesada/website.png';
+import niveHome from '../assets/projects/nive/home.png';
+import nivePlan from '../assets/projects/nive/plan.png';
+import niveHousehold from '../assets/projects/nive/household.png';
+import niveGettingStarted from '../assets/projects/nive/getting-started.png';
+import visomiStackHome from '../assets/projects/visomi-stack/home.png';
+import visomiStackArchitecture from '../assets/projects/visomi-stack/architecture.png';
+import visomiStackComponents from '../assets/projects/visomi-stack/components.png';
+import visomiStackSignIn from '../assets/projects/visomi-stack/sign-in.png';
+import pixoraHome from '../assets/projects/pixora/home.png';
+import pixoraSignals from '../assets/projects/pixora/signals.png';
+import pixoraLanternHarbor from '../assets/projects/pixora/lantern-harbor.png';
+import pixoraFirstGame from '../assets/projects/pixora/first-game.png';
 
 export const projectScreenshotAssets = {
+  nive: [niveHome, nivePlan, niveHousehold, niveGettingStarted],
+  'visomi-stack': [visomiStackHome, visomiStackArchitecture, visomiStackComponents, visomiStackSignIn],
+  pixora: [pixoraHome, pixoraSignals, pixoraLanternHarbor, pixoraFirstGame],
   'circular-e': [circularETwoPhones, circularESelectScreen],
   guira: [guiraWelcome, guiraSignUp, guiraKycDocuments, guiraAdminKycList],
   linne: [linneHome, linneNewTicketFeed, linneNewTicketStoryVideo, linneProfileHistory],
