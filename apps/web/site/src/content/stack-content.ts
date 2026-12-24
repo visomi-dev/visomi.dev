@@ -27,7 +27,7 @@ export const stackContent: Record<Locale, StackContent> = {
         heading: 'One gateway',
         paragraphs: [
           'An Express gateway hosts the compiled Express API, Astro website, and Angular server-rendered app. The gateway owns the public HTTP listener and the lifecycle of its shared resources.',
-          'The design gives background processing its own worker boundary. Vault uses realtime cursor hints to prompt an authorized HTTP pull for encrypted changes.',
+          'A worker in its own process handles background jobs, which today means authentication email. Vault uses realtime cursor hints to prompt an authorized HTTP pull for encrypted changes.',
         ],
       },
       {
@@ -86,7 +86,7 @@ export const stackContent: Record<Locale, StackContent> = {
         heading: 'Un solo gateway',
         paragraphs: [
           'Un gateway en Express aloja la API compilada de Express, el sitio en Astro y la aplicación Angular con renderizado en el servidor. El gateway gestiona el punto de entrada HTTP público y el ciclo de vida de sus recursos compartidos.',
-          'El diseño reserva un worker para las tareas en segundo plano. En Vault, un aviso en tiempo real indica que hay cambios cifrados. El navegador los solicita por HTTP con autorización.',
+          'Un worker en su propio proceso atiende las tareas en segundo plano, que hoy son los correos de autenticación. En Vault, un aviso en tiempo real indica que hay cambios cifrados. El navegador los solicita por HTTP con autorización.',
         ],
       },
       {

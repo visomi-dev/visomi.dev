@@ -16,21 +16,27 @@
   <pre><code>Navegador
     |
     v
-Gateway (un origen)
-    |-- /en/, /es/  -&gt; sitio Astro
-    |-- /app/       -&gt; Angular (SSR)
-    |-- /api/       -&gt; API Express
-    `-- /socket.io  -&gt; Socket.IO</code></pre>
+Gateway (un dominio por parte)
+    |-- sitio   -&gt; Astro
+    |-- acceso  -&gt; Angular (SSR)
+    |-- app     -&gt; Angular (SSR)
+    `-- bóveda  -&gt; Angular (SSR)
+                   y Socket.IO
 
-  <figcaption>El gateway monta Socket.IO en el mismo servidor HTTP cuando se configura la autenticación.</figcaption>
+/api/ -&gt; API Express</code></pre>
+
+  <figcaption>
+    El gateway monta Socket.IO en el dominio de la bóveda cuando se configura la autenticación. La API responde en los
+    dominios de acceso, app y bóveda.
+  </figcaption>
 </figure>
 
 <p>
   El sitio de Astro tiene sus propias páginas en inglés y español. Angular compila sus traducciones XLIFF y mantiene el
-  idioma en la ruta, por ejemplo, <code>/app/es/</code>. Si alguien abre esa dirección directamente, el gateway conserva
-  la ruta completa al pasarla a Angular. El servidor entrega la página en español antes de que se ejecute JavaScript en
-  el navegador. Cuando incorporé la portada de Nive, pude trabajar en el contenido y en la vista previa del presupuesto
-  dentro del sitio de Astro.
+  idioma en la ruta, por ejemplo, <code>/es/home</code> en el dominio de la app. Si alguien abre esa dirección
+  directamente, el gateway conserva la ruta completa al pasarla a Angular. El servidor entrega la página en español
+  antes de que se ejecute JavaScript en el navegador. Cuando incorporé la portada de Nive, pude trabajar en el contenido
+  y en la vista previa del presupuesto dentro del sitio de Astro.
 </p>
 
 <h2>Entrar y decidir quién tiene permiso</h2>
