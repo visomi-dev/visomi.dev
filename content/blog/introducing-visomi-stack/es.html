@@ -75,9 +75,16 @@ La app consulta la API por HTTP</code></pre>
 
 <p>
   Cuando el emisor y el servicio de tiempo real viven en procesos distintos, el stack puede enviar los avisos por Redis
-  Pub/Sub. Para ejecutar tareas en segundo plano todavía tendría que añadir una cola y un worker. Ya puedo trasladar el
-  contexto de una traza a una tarea con <code>captureJobContext()</code>. El Worker de Cloudflare que sí trae el
-  repositorio actúa en la entrada HTTP. Devuelve un 400 si la ruta trae una codificación porcentual inválida.
+  Pub/Sub. Para las tareas en segundo plano incluye una cola de BullMQ sobre Redis y un worker que corre en su propio
+  proceso. Los uso para los correos de autenticación. Con la cola configurada, la API deja ahí el envío y el worker lo
+  entrega por SMTP. Si falla, lo intenta hasta cinco veces y espera más entre un intento y otro.
+  <code>captureJobContext()</code> lleva el contexto de la traza a la tarea, así que cada intento aparece en la misma
+  traza que la solicitud original.
+</p>
+
+<p>
+  El repositorio trae además un Worker de Cloudflare que actúa en la entrada HTTP. Devuelve un 400 si la ruta trae una
+  codificación porcentual inválida.
 </p>
 
 <h2>Elegir dónde viven los datos y quién puede leerlos</h2>

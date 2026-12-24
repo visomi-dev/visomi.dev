@@ -74,9 +74,16 @@ App fetches from the API over HTTP</code></pre>
 
 <p>
   When the publisher and realtime service run in separate processes, the stack can send those notifications through
-  Redis Pub/Sub. If I need background jobs, I still have to add a queue and a worker. I can already carry trace context
-  into a job with <code>captureJobContext()</code>. The repository has a Cloudflare Worker at the HTTP edge. It returns
-  a 400 for malformed percent encoding in the request path.
+  Redis Pub/Sub. For background jobs, it includes a BullMQ queue on Redis and a worker that runs in its own process. I
+  use them for authentication emails. With the queue configured, the API adds the email to it and the worker delivers it
+  over SMTP. If delivery fails, it tries up to five times and waits longer between attempts.
+  <code>captureJobContext()</code> carries the trace context into the job, so each attempt shows up in the same trace as
+  the original request.
+</p>
+
+<p>
+  The repository also has a Cloudflare Worker at the HTTP edge. It returns a 400 for malformed percent encoding in the
+  request path.
 </p>
 
 <h2>Choosing where data lives and who can read it</h2>
