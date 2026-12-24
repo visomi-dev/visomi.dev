@@ -16,21 +16,27 @@
   <pre><code>Browser
     |
     v
-Gateway (one origin)
-    |-- /en/, /es/  -&gt; Astro site
-    |-- /app/       -&gt; Angular app (SSR)
-    |-- /api/       -&gt; Express API
-    `-- /socket.io  -&gt; Socket.IO</code></pre>
+Gateway (one domain per part)
+    |-- site   -&gt; Astro
+    |-- auth   -&gt; Angular (SSR)
+    |-- app    -&gt; Angular (SSR)
+    `-- vault  -&gt; Angular (SSR)
+                  and Socket.IO
 
-  <figcaption>The gateway attaches Socket.IO to the same HTTP server when authentication is configured.</figcaption>
+/api/ -&gt; Express API</code></pre>
+
+  <figcaption>
+    The gateway attaches Socket.IO to the vault domain when authentication is configured. The API responds on the auth,
+    app and vault domains.
+  </figcaption>
 </figure>
 
 <p>
   Astro serves the public pages in English and Spanish. Angular builds from XLIFF translations and keeps the language in
-  the URL, as in <code>/app/es/</code>. When someone opens that address directly, the gateway keeps the full path intact
-  as it hands the request to Angular. The server can return the page in Spanish before any JavaScript runs in the
-  browser. When I brought over Nive's public homepage, I could work on its copy and budget preview inside the Astro
-  site.
+  the URL, as in <code>/es/home</code> on the app domain. When someone opens that address directly, the gateway keeps
+  the full path intact as it hands the request to Angular. The server can return the page in Spanish before any
+  JavaScript runs in the browser. When I brought over Nive's public homepage, I could work on its copy and budget
+  preview inside the Astro site.
 </p>
 
 <h2>Signing in and deciding who has access</h2>
