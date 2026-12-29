@@ -111,7 +111,7 @@ export const enContent: SiteContent = {
     summary:
       'Full-stack software engineer and technical leader with 11+ years of experience building web platforms, internal systems, automation engines, and developer-focused architectures across fintech, e-commerce, SaaS, enterprise, and AI initiatives.',
     location: 'Mexico City, Mexico',
-    email: 'visomi.dev@gmail.com',
+    email: 'hi@visomi.dev',
     phone: '+52 220 377 2419',
     website: 'visomi.dev',
     github: 'github.com/visomi-dev',

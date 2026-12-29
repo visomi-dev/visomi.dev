@@ -124,7 +124,7 @@ export const esContent: SiteContent = {
     summary:
       'Ingeniero full-stack y líder técnico con más de 11 años de experiencia construyendo plataformas web, sistemas internos, motores de automatización y arquitecturas orientadas a la experiencia de desarrollo en fintech, e-commerce, SaaS, entornos empresariales e iniciativas de IA.',
     location: 'Ciudad de México, México',
-    email: 'visomi.dev@gmail.com',
+    email: 'hi@visomi.dev',
     phone: '+52 220 377 2419',
     website: 'visomi.dev',
     github: 'github.com/visomi-dev',

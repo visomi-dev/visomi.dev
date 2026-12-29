@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const email = 'visomi.dev@gmail.com';
+const email = 'hi@visomi.dev';
 
 for (const locale of [
   { home: '/', contact: '/contact/', resume: '/resume/', contactLabel: '// CONTACT' },
@@ -19,7 +19,7 @@ for (const locale of [
 
         for (const [, content] of exceptions) {
           // Each exemption encloses only this public mailto link, never a page or form.
-          expect(content.trim()).toMatch(/^<a\s[^>]*href="mailto:visomi\.dev@gmail\.com"[^>]*>[\s\S]*<\/a>$/);
+          expect(content.trim()).toMatch(/^<a\s[^>]*href="mailto:hi@visomi\.dev"[^>]*>[\s\S]*<\/a>$/);
           expect(content.match(/<a\s/g)).toHaveLength(1);
         }
 
