@@ -167,6 +167,25 @@ try {
               desktopMenu?.classList.remove('tracking-wide', 'xl:tracking-wider');
               desktopMenu?.classList.add('tracking-widest');
 
+              // The public address changed after the captures. Verify it before restoring the archived one.
+              const publicEmail = 'hi@visomi.dev';
+              const archivedEmail = 'visomi.dev@gmail.com';
+              const emailLinks = [...document.querySelectorAll('a[href^="mailto:"]')];
+              const visibleEmails = emailLinks.filter((link) => link.textContent.trim() === publicEmail);
+
+              if (
+                !emailLinks.length ||
+                emailLinks.some((link) => link.getAttribute('href') !== `mailto:${publicEmail}`) ||
+                visibleEmails.length !== (['resume', 'contact'].includes(pageName) ? 1 : 0)
+              ) {
+                throw new Error('portfolio_public_email_invalid');
+              }
+
+              emailLinks.forEach((link) => link.setAttribute('href', `mailto:${archivedEmail}`));
+              visibleEmails.forEach((link) => {
+                link.textContent = archivedEmail;
+              });
+
               // VIS-312 verifies the three approved additions before isolating them for parity.
               if (pageName === 'home') {
                 const cards = [...document.querySelectorAll('#works > .grid > a')];

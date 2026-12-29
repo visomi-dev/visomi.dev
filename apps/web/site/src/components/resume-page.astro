@@ -433,7 +433,7 @@ const { resume } = getSiteContent(locale);
             </p>
 
             {/* Keep the exception scoped to the explicitly public address if resume content changes. */}
-            <Fragment set:html={resume.email === 'visomi.dev@gmail.com' ? '<!--email_off-->' : ''} />
+            <Fragment set:html={resume.email === 'hi@visomi.dev' ? '<!--email_off-->' : ''} />
 
             <a
               class:list={[ui.link, 'text-surface-dark dark:text-surface-light break-all hover:underline']}
@@ -442,7 +442,7 @@ const { resume } = getSiteContent(locale);
               {resume.email}
             </a>
 
-            <Fragment set:html={resume.email === 'visomi.dev@gmail.com' ? '<!--/email_off-->' : ''} />
+            <Fragment set:html={resume.email === 'hi@visomi.dev' ? '<!--/email_off-->' : ''} />
           </div>
 
           <div>
